@@ -1,0 +1,1 @@
+tests/lex/err/bad_char.lang:1:5: lexical: invalid character

@@ -1,0 +1,171 @@
+#!/bin/sh
+# Lexer regression. Run from the repository root: sh tests/lex/check.sh
+set -u
+cd "$(dirname "$0")/../.." || exit 1
+
+if [ ! -x ./trace ]; then
+    echo "missing ./trace; build it first" >&2
+    exit 1
+fi
+
+fail=0
+
+check_ok() {
+    src=$1
+    exp=$2
+    got=$(mktemp)
+    err=$(mktemp)
+    ./trace --tokens "$src" >"$got" 2>"$err"
+    status=$?
+    if [ "$status" -ne 0 ]; then
+        echo "FAIL $src exit $status"
+        cat "$err"
+        fail=1
+    elif [ -s "$err" ]; then
+        echo "FAIL $src unexpected diagnostic"
+        cat "$err"
+        fail=1
+    elif ! diff -u "$exp" "$got"; then
+        echo "FAIL $src stdout"
+        fail=1
+    else
+        echo "ok   $src"
+    fi
+    rm -f "$got" "$err"
+}
+
+check_err() {
+    src=$1
+    exp=$2
+    errf=$3
+    got=$(mktemp)
+    err=$(mktemp)
+    ./trace --tokens "$src" >"$got" 2>"$err"
+    status=$?
+    if [ "$status" -eq 0 ]; then
+        echo "FAIL $src expected a lexical error"
+        fail=1
+    elif ! diff -u "$errf" "$err"; then
+        echo "FAIL $src stderr"
+        fail=1
+    elif ! diff -u "$exp" "$got"; then
+        echo "FAIL $src stdout"
+        fail=1
+    else
+        echo "ok   $src"
+    fi
+    rm -f "$got" "$err"
+}
+
+check_ok tests/lex/keywords.lang tests/lex/keywords.exp
+check_ok tests/lex/operators.lang tests/lex/operators.exp
+check_ok tests/lex/punct.lang tests/lex/punct.exp
+check_ok tests/lex/numbers.lang tests/lex/numbers.exp
+check_ok tests/lex/literals.lang tests/lex/literals.exp
+check_ok tests/lex/comments.lang tests/lex/comments.exp
+check_ok tests/lex/event_snip.lang tests/lex/event_snip.exp
+
+empty=$(mktemp)
+check_err tests/lex/err/bad_char.lang tests/lex/err/bad_char.exp tests/lex/err/bad_char.err
+check_err tests/lex/err/amp.lang tests/lex/err/amp.exp tests/lex/err/amp.err
+check_err tests/lex/err/unterminated_comment.lang "$empty" tests/lex/err/unterminated_comment.err
+check_err tests/lex/err/unterminated_string.lang "$empty" tests/lex/err/unterminated_string.err
+check_err tests/lex/err/unterminated_char.lang "$empty" tests/lex/err/unterminated_char.err
+check_err tests/lex/err/empty_char.lang "$empty" tests/lex/err/empty_char.err
+check_err tests/lex/err/multi_char.lang "$empty" tests/lex/err/multi_char.err
+check_err tests/lex/err/bad_escape.lang "$empty" tests/lex/err/bad_escape.err
+check_err tests/lex/err/bad_string.lang "$empty" tests/lex/err/bad_string.err
+check_err tests/lex/err/overflow.lang "$empty" tests/lex/err/overflow.err
+rm -f "$empty"
+
+big=$(mktemp)
+awk 'BEGIN { s = ""; for (i = 0; i < 400; i++) s = s "9"; print s ".0" }' >"$big"
+got=$(mktemp)
+err=$(mktemp)
+./trace --tokens "$big" >"$got" 2>"$err"
+status=$?
+if [ "$status" -eq 0 ] || ! grep -q "lexical: real out of range" "$err" || grep -q "REAL_LIT" "$got"; then
+    echo "FAIL real overflow"
+    cat "$err"
+    fail=1
+else
+    echo "ok   real overflow"
+fi
+rm -f "$big" "$got" "$err"
+
+crlf=$(mktemp)
+printf 'num\r\nevent\r\n' >"$crlf"
+got=$(mktemp)
+err=$(mktemp)
+./trace --tokens "$crlf" >"$got" 2>"$err"
+status=$?
+printf '1:1 NUM num\n2:1 EVENT event\n' >"$crlf.exp"
+if [ "$status" -ne 0 ] || [ -s "$err" ] || ! diff -u "$crlf.exp" "$got"; then
+    echo "FAIL crlf"
+    cat "$err"
+    diff -u "$crlf.exp" "$got" || true
+    fail=1
+else
+    echo "ok   crlf"
+fi
+rm -f "$crlf" "$crlf.exp" "$got" "$err"
+
+for src in tests/00_acceptance.lang tests/01_precedence.lang tests/02_investigate.lang tests/03_events.lang tests/11_syntax.lang; do
+    got=$(mktemp)
+    err=$(mktemp)
+    ./trace --tokens "$src" >"$got" 2>"$err"
+    status=$?
+    if [ "$status" -ne 0 ] || [ -s "$err" ] || [ ! -s "$got" ]; then
+        echo "FAIL $src"
+        cat "$err"
+        fail=1
+    else
+        echo "ok   $src"
+    fi
+    rm -f "$got" "$err"
+done
+
+got=$(mktemp)
+./trace --tokens tests/00_acceptance.lang >"$got"
+for need in "FN fn" "REAL_LIT 1.5" "CHAR_LIT 'S'" "TEXT_LIT \"hit\"" "YES yes" "FOR for" "WHILE while" "DO do" "SWITCH switch"; do
+    if ! grep -F -q "$need" "$got"; then
+        echo "FAIL 00 missing $need"
+        fail=1
+    fi
+done
+rm -f "$got"
+
+got=$(mktemp)
+./trace --tokens tests/03_events.lang >"$got"
+for need in "EVENT event" "DOT ." "TEXT_LIT \"write\"" "TEXT_LIT \"/tmp/x\"" "IDENT parent" "IDENT op"; do
+    if ! grep -F -q "$need" "$got"; then
+        echo "FAIL 03 missing $need"
+        fail=1
+    fi
+done
+rm -f "$got"
+
+./trace --ast tests/00_acceptance.lang >/tmp/trace-ast-out 2>/tmp/trace-ast-err
+status=$?
+if [ "$status" -ne 2 ] || ! grep -q "not built yet" /tmp/trace-ast-err; then
+    echo "FAIL --ast should exit 2"
+    fail=1
+else
+    echo "ok   --ast deferred"
+fi
+
+./trace --tokens tests/lex/missing.lang >/tmp/trace-miss-out 2>/tmp/trace-miss-err
+status=$?
+if [ "$status" -eq 0 ] || ! grep -q "cannot open file" /tmp/trace-miss-err; then
+    echo "FAIL missing file"
+    fail=1
+else
+    echo "ok   missing file"
+fi
+
+if [ "$fail" -ne 0 ]; then
+    echo "lexer regression failed"
+    exit 1
+fi
+echo "lexer regression passed"
+exit 0

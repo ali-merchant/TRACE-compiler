@@ -1,0 +1,53 @@
+// TRACE acceptance program: every construct in the spec.
+// Investigation: events above threshold. 90 and 88 are hits, so the count is 2.
+// bound(0, 10, 2) stays 2. The other statements cover the grammar and do not change that count.
+
+fn num bound(num lo, num hi, num x) {
+  if (x < lo) { return lo; }
+  else {
+    if (x > hi) { return hi; }
+    else { return x; }
+  }
+}
+
+fn num main() {
+  num eventCount = 5;
+  real weight = 1.5;
+  char mark = 'S';
+  text label = "hit";
+  bool isSuspicious = yes;
+  num events[5] = {12, 45, 90, 23, 88};
+  num threshold = 80;
+  num i = 0;
+  num suspiciousCount = 0;
+  num spins = 0;
+
+  eventCount = eventCount + 1 - 2 * 3 / 1 % 2;
+  isSuspicious = eventCount > 0 && eventCount >= 1 || eventCount < 9 && eventCount <= 8 || eventCount == 4 || eventCount != 5;
+  isSuspicious = !isSuspicious;
+
+  /* read a count, then write the label */
+  read eventCount;
+  write label;
+
+  if (isSuspicious) { write mark; }
+  if (eventCount > 0) { write weight; } else { write mark; }
+
+  switch (threshold) {
+    case 0: write 0;
+    case 80: write threshold;
+    default: write eventCount;
+  }
+
+  for (i = 0; i < 5; i = i + 1) {
+    if (events[i] > threshold) {
+      suspiciousCount = suspiciousCount + 1;
+    }
+  }
+  while (i > 0) { i = i - 1; }
+  do { spins = spins + 1; } while (spins < 3);
+
+  suspiciousCount = bound(0, 10, suspiciousCount);
+  write suspiciousCount;
+  return 0;
+}

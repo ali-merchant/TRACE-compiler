@@ -1,0 +1,1 @@
+tests/lex/err/multi_char.lang:1:3: lexical: multi-character literal

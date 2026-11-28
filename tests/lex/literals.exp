@@ -1,0 +1,10 @@
+1:1 CHAR_LIT 'A'
+2:1 CHAR_LIT '\n'
+3:1 CHAR_LIT '\t'
+4:1 CHAR_LIT '\\'
+5:1 CHAR_LIT '\''
+6:1 CHAR_LIT '\"'
+7:1 TEXT_LIT ""
+8:1 TEXT_LIT "hit"
+9:1 TEXT_LIT "a\tb"
+10:1 TEXT_LIT "say \"hi\""

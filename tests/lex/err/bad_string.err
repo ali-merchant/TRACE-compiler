@@ -1,0 +1,1 @@
+tests/lex/err/bad_string.lang:1:2: lexical: invalid escape

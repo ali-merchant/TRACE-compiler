@@ -1,0 +1,17 @@
+// Three supplied events. The write whose parent is 10 is event 3.
+
+fn num main() {
+  event log[3] = {
+    { id: 1, seq: 1, pid: 10, parent: 1, op: "spawn", target: "shell" },
+    { id: 2, seq: 2, pid: 20, parent: 10, op: "spawn", target: "helper" },
+    { id: 3, seq: 3, pid: 20, parent: 10, op: "write", target: "/tmp/x" }
+  };
+  num i = 0;
+
+  for (i = 0; i < 3; i = i + 1) {
+    if (log[i].op == "write" && log[i].parent == 10) {
+      write log[i].id;
+    }
+  }
+  return 0;
+}

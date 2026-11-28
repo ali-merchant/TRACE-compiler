@@ -1,0 +1,1 @@
+tests/lex/err/unterminated_string.lang:1:1: lexical: unterminated string
