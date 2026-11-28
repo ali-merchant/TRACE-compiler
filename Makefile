@@ -1,22 +1,19 @@
-# Lexer driver. bison -d writes the token header. custom.tab.c is not
-# linked until the placeholder grammar in custom.y is replaced.
 CC = gcc
 CFLAGS = -Wall -Wextra -std=c11 -g -D_POSIX_C_SOURCE=200809L
 LEX = flex
 BISON = bison
 
 .PHONY: all test clean
-
 all: trace
 
-custom.tab.c custom.tab.h: custom.y
+custom.tab.c custom.tab.h: custom.y ast.h
 	$(BISON) -d -v custom.y
 
 lex.yy.c: custom.l custom.tab.h trace_lex.h
 	$(LEX) -o lex.yy.c custom.l
 
-trace: main.c lex.yy.c custom.tab.h trace_lex.h
-	$(CC) $(CFLAGS) -o trace main.c lex.yy.c
+trace: main.c ast.c lex.yy.c custom.tab.c custom.tab.h trace_lex.h
+	$(CC) $(CFLAGS) -DTRACE_LINK_PARSER -o trace main.c ast.c lex.yy.c custom.tab.c -lm
 
 test: trace
 	sh tests/lex/check.sh

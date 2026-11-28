@@ -1,0 +1,18 @@
+fn num zero() {
+  return 0;
+}
+
+fn num one(num value) {
+  return value;
+}
+
+fn num many(num first, num second) {
+  return first + second;
+}
+
+fn num main() {
+  write zero();
+  write one(7);
+  write many(1, one(2));
+  return 0;
+}

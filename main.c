@@ -1,5 +1,12 @@
 #include "custom.tab.h"
 #include "trace_lex.h"
+#include "ast.h"
+
+#ifdef TRACE_LINK_PARSER
+extern int yyparse(void);
+extern Program *trace_ast_root;
+extern const char *trace_current_filename;
+#endif
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -173,6 +180,26 @@ static void print_token(int tok) {
     putchar('\n');
 }
 
+static int parse_ast(const char *path) {
+#ifdef TRACE_LINK_PARSER
+    FILE *fp = fopen(path, "r");
+    int status;
+    trace_ast_root = NULL;
+    if (!fp) { fprintf(stderr, "%s:1:1: lexical: cannot open file\n", path); return 1; }
+    trace_current_filename = path;
+    trace_lexer_open(fp, path);
+    status = yyparse();
+    fclose(fp);
+    if (trace_lexer_errors() != 0) { ast_free((Node *)trace_ast_root); return 1; }
+    if (status != 0) { ast_free((Node *)trace_ast_root); return 1; }
+    ast_print(trace_ast_root, stdout);
+    ast_free((Node *)trace_ast_root);
+    return 0;
+#else
+    (void)path; return 2;
+#endif
+}
+
 static int later_phase(const char *flag) {
     return strcmp(flag, "--ast") == 0 || strcmp(flag, "--tac") == 0
         || strcmp(flag, "--opt") == 0 || strcmp(flag, "--asm") == 0
@@ -199,10 +226,11 @@ int main(int argc, char **argv) {
     if (argc == 3 && strcmp(argv[1], "--tokens") == 0) {
         return dump_tokens(argv[2]);
     }
+    if (argc == 3 && strcmp(argv[1], "--ast") == 0) return parse_ast(argv[2]);
     if (argc == 3 && later_phase(argv[1])) {
         fprintf(stderr, "trace: %s is not built yet\n", argv[1]);
         return 2;
     }
-    fprintf(stderr, "usage: trace --tokens FILE\n");
+    fprintf(stderr, "usage: trace --tokens FILE | --ast FILE\n");
     return 2;
 }
