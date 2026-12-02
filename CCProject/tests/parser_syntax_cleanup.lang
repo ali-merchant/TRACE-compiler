@@ -1,0 +1,5 @@
+fn num main() {
+  text pending = "owned text";
+  write many(1, nested(2, "also owned"), pending;
+  return 0;
+}

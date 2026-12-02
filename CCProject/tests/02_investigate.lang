@@ -1,0 +1,17 @@
+// Runtime oracle. Events above 80: 90 and 88. Writes 2.
+
+fn num main() {
+  num events[5] = {12, 45, 90, 23, 88};
+  num threshold = 80;
+  num suspiciousCount = 0;
+  num i = 0;
+
+  for (i = 0; i < 5; i = i + 1) {
+    if (events[i] > threshold) {
+      suspiciousCount = suspiciousCount + 1;
+    }
+  }
+
+  write suspiciousCount;
+  return 0;
+}

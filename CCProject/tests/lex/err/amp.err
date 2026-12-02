@@ -1,0 +1,2 @@
+tests/lex/err/amp.lang:2:1: lexical: invalid character
+tests/lex/err/amp.lang:4:1: lexical: invalid character

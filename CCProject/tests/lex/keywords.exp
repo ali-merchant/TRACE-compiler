@@ -1,0 +1,11 @@
+1:1 NUM num
+2:1 IDENT Num
+3:1 IDENT number
+4:1 EVENT event
+5:1 IDENT Event
+6:1 IDENT eventual
+7:1 RETURN return
+8:1 IDENT returnValue
+9:1 YES yes
+10:1 NO no
+11:1 IDENT done

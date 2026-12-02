@@ -1,0 +1,51 @@
+# Scratch notes at the repository root. docs/ stays tracked.
+# README.md is the project entry, so it is not a scratch note.
+/*.md
+!/README.md
+NOW.md
+NOTES.md
+TODO.md
+PLAN.md
+
+# Compiled binaries and objects
+*.o
+*.obj
+*.out
+*.exe
+*.a
+*.so
+*.dylib
+a.out
+custom
+trace
+
+# Flex / Bison generated sources
+lex.yy.c
+y.tab.c
+y.tab.h
+y.output
+*.tab.c
+*.tab.h
+*.output
+
+# Build directories and dumps
+build/
+bin/
+obj/
+core
+core.*
+vgcore.*
+*.dSYM/
+*.gcda
+*.gcno
+*.gch
+
+# Editor and OS junk
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+.directory
