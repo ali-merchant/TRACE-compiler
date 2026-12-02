@@ -147,11 +147,32 @@ rm -f "$got"
 
 ./trace --ast tests/00_acceptance.lang >/tmp/trace-ast-out 2>/tmp/trace-ast-err
 status=$?
-if [ "$status" -ne 2 ] || ! grep -q "not built yet" /tmp/trace-ast-err; then
-    echo "FAIL --ast should exit 2"
+if [ "$status" -ne 0 ] || ! grep -q "Program" /tmp/trace-ast-out; then
+    echo "FAIL --ast acceptance program"
     fail=1
 else
-    echo "ok   --ast deferred"
+    echo "ok   --ast acceptance program"
+fi
+
+./trace --ast tests/parser_calls.lang >/tmp/trace-calls-out 2>/tmp/trace-calls-err
+status=$?
+if [ "$status" -ne 0 ] \
+    || ! grep -F -q "Call(zero)" /tmp/trace-calls-out \
+    || ! grep -F -q "Call(one, 7)" /tmp/trace-calls-out \
+    || ! grep -F -q "Call(many, 1, Call(one, 2))" /tmp/trace-calls-out; then
+    echo "FAIL call AST arguments"
+    fail=1
+else
+    echo "ok   call AST arguments"
+fi
+
+./trace --ast tests/parser_syntax_cleanup.lang >/tmp/trace-cleanup-out 2>/tmp/trace-cleanup-err
+status=$?
+if [ "$status" -eq 0 ] || ! grep -q ": syntax:" /tmp/trace-cleanup-err; then
+    echo "FAIL syntax-error cleanup fixture"
+    fail=1
+else
+    echo "ok   syntax-error cleanup fixture"
 fi
 
 ./trace --tokens tests/lex/missing.lang >/tmp/trace-miss-out 2>/tmp/trace-miss-err
