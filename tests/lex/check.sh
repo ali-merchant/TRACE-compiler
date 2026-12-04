@@ -184,6 +184,80 @@ else
     echo "ok   missing file"
 fi
 
+./trace --ast tests/11_syntax.lang >/tmp/trace-syn-out 2>/tmp/trace-syn-err
+status=$?
+if [ "$status" -eq 0 ] || ! grep -q ": syntax:" /tmp/trace-syn-err; then
+    echo "FAIL 11_syntax"
+    fail=1
+else
+    echo "ok   11_syntax"
+fi
+
+for src in tests/12_undeclared.lang tests/13_redeclare.lang tests/14_types.lang tests/15_call.lang; do
+    ./trace --tac "$src" >/tmp/trace-sem-out 2>/tmp/trace-sem-err
+    status=$?
+    if [ "$status" -eq 0 ] || ! grep -q ": semantic:" /tmp/trace-sem-err; then
+        echo "FAIL $src"
+        cat /tmp/trace-sem-err
+        fail=1
+    else
+        echo "ok   $src"
+    fi
+done
+
+check_run() {
+    src=$1
+    exp=$2
+    got=$(mktemp)
+    err=$(mktemp)
+    ./trace --run "$src" >"$got" 2>"$err"
+    status=$?
+    printf '%s' "$exp" >"$got.exp"
+    if [ "$status" -ne 0 ] || [ -s "$err" ] || ! diff -u "$got.exp" "$got"; then
+        echo "FAIL --run $src"
+        cat "$err"
+        diff -u "$got.exp" "$got" || true
+        fail=1
+    else
+        echo "ok   --run $src"
+    fi
+    rm -f "$got" "$got.exp" "$err"
+}
+
+check_run tests/01_precedence.lang '1
+'
+check_run tests/02_investigate.lang '2
+'
+check_run tests/03_events.lang '3
+'
+check_run tests/parser_calls.lang '0
+7
+3
+'
+check_run tests/16_runtime.lang '9
+4
+4
+abc
+2.5
+no
+7
+120
+10
+-3
+4
+8
+0
+'
+
+./trace --asm tests/01_precedence.lang >/tmp/trace-asm-out 2>/tmp/trace-asm-err
+status=$?
+if [ "$status" -ne 0 ] || ! grep -q "^cost " /tmp/trace-asm-out || ! grep -q "peephole: deleted mov R0, R0" /tmp/trace-asm-out; then
+    echo "FAIL --asm cost"
+    fail=1
+else
+    echo "ok   --asm cost"
+fi
+
 if [ "$fail" -ne 0 ]; then
     echo "lexer regression failed"
     exit 1

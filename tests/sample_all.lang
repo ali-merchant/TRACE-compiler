@@ -1,0 +1,109 @@
+// sample_all.lang
+// One program that uses every construct TRACE accepts, then prints a result
+// for each one. Feed it a single number on stdin. With input 42 the last
+// line is 42.
+//
+// Phase 2 is the lexer, custom.l, commit f73b83a. It was already on main.
+// It was not the branch we merged. It turns this file into tokens: keywords,
+// names, numbers, reals, characters, text, yes/no, operators, and punctuation.
+// It drops spaces and both comment forms. It records line and column. It does
+// not know what a statement is. ./trace --tokens tests/sample_all.lang
+//
+// Phase 3 is the parser, custom.y plus ast.h and ast.c. That is what
+// parser-ast added (Maryam1318) and what was merged into local main as
+// 44ef5a7. It builds the tree: declarations, the expression layers, if/else
+// without a dangling else, switch, for/while/do, calls, arrays, and event
+// literals. ./trace --ast tests/sample_all.lang
+// It does not decide whether a name exists or whether a type matches.
+//
+// Phases 4 to 7 are sem.c, tac.c, opt.c, and vm.c in this folder. They
+// type-check this file, lower it, optimize it, and run it. They are not
+// committed yet.
+
+num base = 10;
+
+fn num clamp(num lo, num hi, num x) {
+  if (x < lo) { return lo; }
+  else {
+    if (x > hi) { return hi; }
+    else { return x; }
+  }
+}
+
+fn num fact(num n) {
+  if (n < 2) { return 1; }
+  else { return n * fact(n - 1); }
+}
+
+fn num main() {
+  num n = 0;
+  real r = 1.5;
+  char mark = 'S';
+  text label = "ab";
+  bool flag = yes;
+  num a[3] = {1, 2, 3};
+  num i = 0;
+  num spins = 0;
+  num x = 0;
+  num y = 0;
+  event e = { id: 7, seq: 1, pid: 2, parent: 3, op: "read", target: "f" };
+  event copy = e;
+  event log[2] = {
+    { id: 1, seq: 1, pid: 10, parent: 1, op: "spawn", target: "shell" },
+    { id: 3, seq: 2, pid: 20, parent: 10, op: "write", target: "/tmp/x" }
+  };
+
+  /* precedence, arithmetic, and unary. Both comment forms are in this file. */
+  write (n + 1) - (((2 * 3) / 1) % 2);
+  write 7 / 2;
+  write 7 % 3;
+  write -3;
+  write --5;
+  write +4;
+
+  write label + "c";
+  r = r + 1;
+  write r;
+  write mark;
+  write !flag;
+  write flag && yes;
+  write flag || no;
+
+  a[1] = 9;
+  write a[1];
+  x = y = 4;
+  write x;
+  write y;
+
+  write e.id;
+  write copy.seq;
+  write e.op;
+  write log[1].id;
+  write log[1].parent;
+
+  write fact(5);
+  write clamp(0, 10, base);
+  write base;
+
+  switch (x) {
+    case 1: write 0;
+    case 4: write x;
+    default: write 2;
+  }
+
+  {
+    num x = 8;
+    write x;
+  }
+
+  for (; i < 3; i = i + 1) { }
+  write i;
+  while (i > 0) { i = i - 1; }
+  write i;
+  do { spins = spins + 1; } while (spins < 3);
+  write spins;
+
+  read n;
+  write n;
+  return 0;
+}

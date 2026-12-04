@@ -1,6 +1,6 @@
 # TRACE optimizer
 
-Specified. `opt.c` is not written.
+Implemented in `opt.c`.
 
 The optimizer reads a TAC list and writes a TAC list. Names, opcodes, and the meaning of the program stay inside the set defined in `TAC_SPEC.md`. The optimizer does not build bytecode.
 

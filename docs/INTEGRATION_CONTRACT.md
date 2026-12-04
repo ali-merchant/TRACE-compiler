@@ -9,7 +9,7 @@ source -> tokens -> AST -> annotated AST -> TAC -> optimized TAC -> bytecode -> 
 | Flag | Stops after | Owner of the code that runs |
 | --- | --- | --- |
 | `--tokens` | lexer | Teammate 1. Implemented. |
-| `--ast` | parser | Teammate 2. Not built. |
+| `--ast` | parser | Teammate 2. Implemented. |
 | (none of the dump flags, parse only) | parser accepts or reports `syntax` | Teammate 2 |
 | `--tac` | TAC | Teammate 2 |
 | `--opt` | optimizer | Teammate 3 |
@@ -18,22 +18,22 @@ source -> tokens -> AST -> annotated AST -> TAC -> optimized TAC -> bytecode -> 
 
 Semantic errors are printed on the way to `--tac` and `--run`. The parser does not call the semantic pass for `--tokens` or `--ast`.
 
-`--tokens` is implemented. It prints one token per line, `line:col NAME spelling`, and lexical errors on stderr as `file:line:col: lexical: message`. Exit status is `0` when the file opens and no lexical error occurs. `--ast`, `--tac`, `--opt`, `--asm`, and `--run` are specified here and are not built yet; the driver reports that and exits `2`. The token contract for Teammate 2 is `docs/LEXER_TO_PARSER_HANDOFF.md`.
+`--tokens` is implemented. It prints one token per line, `line:col NAME spelling`, and lexical errors on stderr as `file:line:col: lexical: message`. Exit status is `0` when the file opens and no lexical error occurs. `--ast`, `--tac`, `--opt`, `--asm`, and `--run` are implemented. A lexical, syntax, semantic, or runtime error exits `1`. A bad flag exits `2`. The token contract for the parser is `docs/LEXER_TO_PARSER_HANDOFF.md`.
 
 ## Files
 
 | File | Owner | Contents |
 | --- | --- | --- |
 | `custom.l` | Teammate 1 | Flex rules, in the order at the bottom of `language-spec.md` |
-| `custom.y` | shared | `%union` and `%token` are the lexer contract. Teammate 2 replaces the placeholder grammar below that list |
+| `custom.y` | shared | `%union`, `%token`, and the grammar |
 | `trace_lex.h` | Teammate 1 | `trace_lexer_open`, `trace_lexer_errors`, `yylex` |
-| `ast.h`, `ast.c` | Teammate 2 | The nodes in `AST_SPEC.md`. Not created yet. |
+| `ast.h`, `ast.c` | Teammate 2 | The nodes in `AST_SPEC.md` |
 | `sem.c` | Teammate 2 | `SEMANTIC_RULES.md` |
 | `tac.c` | Teammate 2 | `TAC_SPEC.md` |
 | `opt.c` | Teammate 3 | `OPTIMIZER_SPEC.md` |
 | `vm.c` | Teammate 3 | `VM_SPEC.md`, allocator and interpreter |
 | `main.c` | shared | Opens the file, dispatches the flags |
-| `Makefile` | Teammate 1 | `bison -d` emits the token header, Flex emits the lexer, then compile. The lexer-only `trace` does not link `custom.tab.c` |
+| `Makefile` | Teammate 1 | `bison -d` emits the token header, Flex emits the lexer, then compile. `trace` links the parser and the later phases |
 
 `bison -v` writes `custom.output`. That file is for the parsing-techniques pack. It is not an input to Teammate 2.
 

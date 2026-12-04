@@ -1,6 +1,6 @@
 # TRACE semantic rules
 
-Specified. `sem.c` is not written.
+Implemented in `sem.c`.
 
 The semantic pass walks the tree from `AST_SPEC.md`. It does not change the shape of the tree. It writes a type on every expression and reports errors. On the first semantic error it still walks the rest of the tree, so one run can report more than one mistake. It does not emit three-address code.
 

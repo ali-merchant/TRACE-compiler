@@ -1,6 +1,6 @@
 # TRACE virtual machine
 
-The code generator reads optimized TAC and emits bytecode for this machine. A small interpreter runs that bytecode. The assignment's target is this machine. TRACE does not emit host assembly. None of this phase is implemented. The behavior below is the specification.
+The code generator reads optimized TAC and emits bytecode for this machine. A small interpreter runs that bytecode. The assignment's target is this machine. TRACE does not emit host assembly. This phase is implemented in `vm.c`. The behavior below is the specification.
 
 ## Values
 

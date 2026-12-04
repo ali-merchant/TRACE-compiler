@@ -29,10 +29,10 @@ Flex is the lexer. Bison is the parser. The target is a custom machine with eigh
 | --- | --- |
 | Language specification, v1.1 | Written |
 | Lexer (`custom.l`, `--tokens`) | Implemented and covered by `make test` |
-| Parser and AST | Not implemented. `custom.y` declares tokens and a placeholder rule |
-| Semantic analysis, TAC, optimizer, VM | Specified in `docs/`, not implemented |
+| Parser and AST (`custom.y`, `--ast`) | Implemented |
+| Semantic analysis, TAC, optimizer, VM | Implemented. `--tac`, `--opt`, `--asm`, and `--run` |
 
-`--ast`, `--tac`, `--opt`, `--asm`, and `--run` exit 2. They do not analyse or run a program.
+`--run` executes the program. `tests/01_precedence.lang` prints `1`, `tests/02_investigate.lang` prints `2`, and `tests/03_events.lang` prints `3`.
 
 ## Build and test
 
@@ -46,7 +46,7 @@ make test
 
 `make clean` removes `trace` and the Flex/Bison output. Those generated files are gitignored.
 
-`make test` checks token streams and lexical errors. It does not prove that a program parses or that it prints a result. `tests/02_investigate.lang` is specified to write `2` once the machine exists. `tests/03_events.lang` is specified to write `3`. Neither output has been produced by a run.
+`make test` checks token streams, lexical errors, a parse of the acceptance program, the syntax and semantic failures, and the run oracles.
 
 ## Example
 
@@ -66,14 +66,17 @@ for (i = 0; i < 3; i = i + 1) {
 }
 ```
 
-The specified result, after the later phases exist, is `3`.
+`./trace --run tests/03_events.lang` prints `3`.
 
 ## Layout
 
 | Path | Role |
 | --- | --- |
-| `custom.l`, `trace_lex.h`, `main.c` | Lexer and the `--tokens` driver |
-| `custom.y` | Token contract. Teammate 2 replaces the placeholder grammar |
+| `custom.l`, `trace_lex.h` | Lexer |
+| `custom.y`, `ast.h`, `ast.c` | Parser and AST |
+| `sem.c`, `tac.c` | Types and three-address code |
+| `opt.c`, `vm.c` | Optimizer and virtual machine |
+| `main.c` | Flag dispatch |
 | `docs/` | Language and phase specifications |
 | `docs/LEXER_TO_PARSER_HANDOFF.md` | What the parser must consume |
 | `tests/` | Programs and the lexer regression suite |

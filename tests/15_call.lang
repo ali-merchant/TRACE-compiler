@@ -1,0 +1,8 @@
+// semantic: one takes a single argument.
+fn num one(num x) {
+  return x;
+}
+
+fn num main() {
+  return one(1, 2);
+}

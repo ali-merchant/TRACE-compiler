@@ -1,0 +1,5 @@
+// semantic: missing is not declared. The error is on the write.
+fn num main() {
+  write missing;
+  return 0;
+}

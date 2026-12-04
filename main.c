@@ -1,6 +1,10 @@
 #include "custom.tab.h"
 #include "trace_lex.h"
 #include "ast.h"
+#include "sem.h"
+#include "tac.h"
+#include "opt.h"
+#include "vm.h"
 
 #ifdef TRACE_LINK_PARSER
 extern int yyparse(void);
@@ -180,30 +184,75 @@ static void print_token(int tok) {
     putchar('\n');
 }
 
-static int parse_ast(const char *path) {
+static Program *parse_program(const char *path) {
 #ifdef TRACE_LINK_PARSER
     FILE *fp = fopen(path, "r");
     int status;
     trace_ast_root = NULL;
-    if (!fp) { fprintf(stderr, "%s:1:1: lexical: cannot open file\n", path); return 1; }
+    if (!fp) {
+        fprintf(stderr, "%s:1:1: lexical: cannot open file\n", path);
+        return NULL;
+    }
     trace_current_filename = path;
     trace_lexer_open(fp, path);
     status = yyparse();
     fclose(fp);
-    if (trace_lexer_errors() != 0) { ast_free((Node *)trace_ast_root); return 1; }
-    if (status != 0) { ast_free((Node *)trace_ast_root); return 1; }
-    ast_print(trace_ast_root, stdout);
-    ast_free((Node *)trace_ast_root);
-    return 0;
+    if (trace_lexer_errors() != 0 || status != 0) {
+        ast_free((Node *)trace_ast_root);
+        trace_ast_root = NULL;
+        return NULL;
+    }
+    return trace_ast_root;
 #else
-    (void)path; return 2;
+    (void)path;
+    fprintf(stderr, "trace: parser is not linked\n");
+    return NULL;
 #endif
 }
 
-static int later_phase(const char *flag) {
-    return strcmp(flag, "--ast") == 0 || strcmp(flag, "--tac") == 0
-        || strcmp(flag, "--opt") == 0 || strcmp(flag, "--asm") == 0
-        || strcmp(flag, "--run") == 0;
+static int compile_program(const char *path, const char *flag) {
+    Program *program = parse_program(path);
+    SemResult *sem;
+    TacProg *tac;
+    VmImage *vm;
+    int rc;
+    if (!program) return 1;
+    if (strcmp(flag, "--ast") == 0) {
+        ast_print(program, stdout);
+        ast_free((Node *)program);
+        return 0;
+    }
+    sem = sem_analyze(program);
+    if (sem->errors) {
+        sem_free(sem);
+        ast_free((Node *)program);
+        return 1;
+    }
+    tac = tac_lower(program, sem);
+    ast_free((Node *)program);
+    if (strcmp(flag, "--tac") == 0) {
+        tac_print(tac, stdout);
+        tac_free(tac);
+        sem_free(sem);
+        return 0;
+    }
+    opt_run(tac, strcmp(flag, "--opt") == 0, stdout);
+    if (strcmp(flag, "--opt") == 0) {
+        tac_free(tac);
+        sem_free(sem);
+        return 0;
+    }
+    vm = vm_compile(tac, sem);
+    tac_free(tac);
+    sem_free(sem);
+    if (strcmp(flag, "--asm") == 0) {
+        vm_print(vm, stdout);
+        vm_free(vm);
+        return 0;
+    }
+    rc = vm_exec(vm);
+    vm_free(vm);
+    return rc;
 }
 
 static int dump_tokens(const char *path) {
@@ -226,11 +275,10 @@ int main(int argc, char **argv) {
     if (argc == 3 && strcmp(argv[1], "--tokens") == 0) {
         return dump_tokens(argv[2]);
     }
-    if (argc == 3 && strcmp(argv[1], "--ast") == 0) return parse_ast(argv[2]);
-    if (argc == 3 && later_phase(argv[1])) {
-        fprintf(stderr, "trace: %s is not built yet\n", argv[1]);
-        return 2;
-    }
-    fprintf(stderr, "usage: trace --tokens FILE | --ast FILE\n");
+    if (argc == 3 && (strcmp(argv[1], "--ast") == 0 || strcmp(argv[1], "--tac") == 0 ||
+                      strcmp(argv[1], "--opt") == 0 || strcmp(argv[1], "--asm") == 0 ||
+                      strcmp(argv[1], "--run") == 0))
+        return compile_program(argv[2], argv[1]);
+    fprintf(stderr, "usage: trace --tokens FILE | --ast FILE | --tac FILE | --opt FILE | --asm FILE | --run FILE\n");
     return 2;
 }

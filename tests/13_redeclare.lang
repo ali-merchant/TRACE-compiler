@@ -1,0 +1,6 @@
+// semantic: x is declared twice in the same block.
+fn num main() {
+  num x = 1;
+  num x = 2;
+  return x;
+}

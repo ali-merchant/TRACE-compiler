@@ -1,0 +1,5 @@
+// semantic: a bool cannot initialize a num.
+fn num main() {
+  num n = yes;
+  return n;
+}

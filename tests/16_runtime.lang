@@ -1,0 +1,45 @@
+num base = 10;
+
+fn num fact(num n) {
+  if (n < 2) { return 1; }
+  else { return n * fact(n - 1); }
+}
+
+fn num main() {
+  num a[3] = {1, 2, 3};
+  num x = 0;
+  num y = 0;
+  real r = 1.5;
+  text s = "ab";
+  bool flag = yes;
+  event e = { id: 7, seq: 1, pid: 2, parent: 3, op: "read", target: "f" };
+
+  a[1] = 9;
+  x = y = 4;
+  r = r + 1;
+  write a[1];
+  write x;
+  write y;
+  write s + "c";
+  write r;
+  write !flag;
+  write e.id;
+  write fact(5);
+  write base;
+  write -3;
+
+  switch (x) {
+    case 1: write 0;
+    case 4: write x;
+    default: write 2;
+  }
+
+  {
+    num x = 8;
+    write x;
+  }
+
+  do { x = x - 1; } while (x > 0);
+  write x;
+  return 0;
+}

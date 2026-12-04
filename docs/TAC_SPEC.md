@@ -1,6 +1,6 @@
 # TRACE three-address code
 
-Specified. `tac.c` is not written.
+Implemented in `tac.c`.
 
 The TAC pass reads a tree that has already passed semantic analysis. Every expression node has a type. The pass prints a list of instructions and also keeps them in memory as structs. It does not optimize and it does not allocate registers.
 

@@ -25,7 +25,7 @@ The pipeline is:
 source -> tokens -> AST -> annotated AST -> TAC -> optimized TAC -> bytecode -> VM
 ```
 
-The lexer implements the first arrow. `./trace --tokens FILE` prints the token stream. `--ast`, `--tac`, `--opt`, `--asm`, and `--run` are specified and not built; the driver exits 2.
+The lexer implements the first arrow. `./trace --tokens FILE` prints the token stream. `--ast`, `--tac`, `--opt`, `--asm`, and `--run` run the later phases.
 
 The authoritative grammar is `docs/language-spec.md`. Node kinds are `docs/AST_SPEC.md`. This file is the lexer interface those two documents do not spell out in C.
 

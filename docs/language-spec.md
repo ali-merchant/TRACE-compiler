@@ -387,7 +387,7 @@ add_tail ::= addop mul add_tail | ε
 
 The token rules of TRACE are a regular language, Chomsky Type-3. An identifier is one letter or underscore and then any run of letters, digits, and underscores. A real is digits, a dot, and digits. Each keyword is a fixed word. Whitespace is a run of spaces, tabs, and newlines. A line comment is `//` and then anything except a newline. A block comment is `/*`, then anything that does not contain `*/`, then `*/`. None of these patterns needs to count or to remember an earlier token. Each one is a regular expression, and a finite automaton accepts it. That is the lexer, `custom.l`.
 
-The phrase grammar is context-free, Chomsky Type-2, and it is not regular. A block is `{`, then items, then `}`, and an item may contain another block, with no fixed depth. Parentheses in expressions nest the same way, and so do `matched` if-else pairs. A regular language can force a bound on nesting, or it can accept a run of `{` followed later by a run of `}`, but it cannot require the counts to be equal for every depth. The recursive productions do require that. A pushdown automaton can check it. That parser is the grammar in `custom.y`. The file currently declares tokens and a placeholder start symbol. The productions are not written yet.
+The phrase grammar is context-free, Chomsky Type-2, and it is not regular. A block is `{`, then items, then `}`, and an item may contain another block, with no fixed depth. Parentheses in expressions nest the same way, and so do `matched` if-else pairs. A regular language can force a bound on nesting, or it can accept a run of `{` followed later by a run of `}`, but it cannot require the counts to be equal for every depth. The recursive productions do require that. A pushdown automaton can check it. That parser is the grammar in `custom.y`.
 
 This spec does not make TRACE context-sensitive. "A name is used only after it is declared" and "a call has as many arguments as the function has parameters" depend on a table built while walking the tree. Those checks are Phase 4. Folding them into the grammar would drag the language toward Type-1 and would not make the parser easier.
 
@@ -399,7 +399,7 @@ Phase 1 is this specification. The file is `docs/language-spec.md`. It freezes t
 
 Phase 2 is the lexer. The file is `custom.l`. It reads source text and writes a token stream. It discards whitespace and comments. It does not know about statements, types, or nesting.
 
-Phase 3 is the parser. It must accept a program only when the grammar above derives it. It does not evaluate expressions or decide whether a name was declared. `custom.y` currently declares the tokens and a placeholder start symbol, so Bison can emit the header. The productions are not written yet.
+Phase 3 is the parser. It must accept a program only when the grammar above derives it. It does not evaluate expressions or decide whether a name was declared. The productions are in `custom.y`.
 
 Phases 4 and 5 belong to Teammate 2. Phase 4 is semantic analysis, specified in `docs/SEMANTIC_RULES.md`. Phase 5 is three-address code, specified in `docs/TAC_SPEC.md`. The parser hands over the tree defined in `docs/AST_SPEC.md`.
 
