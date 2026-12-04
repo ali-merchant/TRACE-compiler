@@ -1,5 +1,6 @@
 #!/bin/sh
-# Lexer regression. Run from the repository root: sh tests/lex/check.sh
+# Regression suite: lexer, parser, semantic errors, run oracles, and asm cost.
+# Run from the repository root: sh tests/lex/check.sh
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 
@@ -251,7 +252,7 @@ no
 
 ./trace --asm tests/01_precedence.lang >/tmp/trace-asm-out 2>/tmp/trace-asm-err
 status=$?
-if [ "$status" -ne 0 ] || ! grep -q "^cost " /tmp/trace-asm-out || ! grep -q "peephole: deleted mov R0, R0" /tmp/trace-asm-out; then
+if [ "$status" -ne 0 ] || ! grep -q "^cost " /tmp/trace-asm-out; then
     echo "FAIL --asm cost"
     fail=1
 else
@@ -259,8 +260,8 @@ else
 fi
 
 if [ "$fail" -ne 0 ]; then
-    echo "lexer regression failed"
+    echo "trace suite failed: lexer, parser, semantic errors, run oracles, and asm cost"
     exit 1
 fi
-echo "lexer regression passed"
+echo "trace suite passed: lexer, parser, semantic errors, run oracles, and asm cost"
 exit 0

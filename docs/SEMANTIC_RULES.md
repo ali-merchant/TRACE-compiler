@@ -22,11 +22,11 @@ A call may therefore appear earlier in the file than the function. Two functions
 
 Inside a function, the parameters and the body are one scope. A local variable in that body cannot reuse a parameter name. A nested block is a new scope and may shadow an outer name. Declaring the same name twice in one scope is an error. A use looks up the innermost scope that has the name. A use of a missing name is an error.
 
-Locals are visible from the declaration downward. A use above the declaration in the same block is an error, even if pass 1 has already entered the globals.
+A local is invisible until the walk reaches its declaration. Until then, a use of that name binds to an outer declaration when one exists, including a global entered in pass 1. If no outer declaration has the name, the use is an error.
 
 ## Declarations
 
-A global initializer is a literal, or a brace list of literals. Anything else at file scope is an error. A local initializer may be any expression.
+A global initializer is a literal, a brace list of literals, an event literal, or a brace list of event literals. Anything else at file scope is an error, including `event e = other`. A local initializer may be any expression.
 
 An array length is an integer literal greater than zero. The brace list, when present, has exactly that many items. There is no array assignment of a whole array. An array parameter is not in the grammar.
 
@@ -94,7 +94,7 @@ The switch expression has type `num`, `char`, `bool`, or `text`. A `real` switch
 
 ## Constants that are errors here
 
-A `/` or `%` whose operands are both literals and whose right operand is zero is a semantic error. Any other division by zero is left for the virtual machine.
+A `%` of two `num` values is a semantic error when the right operand is the literal `0`. The left operand does not have to be a literal, so `x % 0` is rejected here. A `/` is a semantic error only when both operands are literals and the right one is zero, including `0.0`. Any other division by zero is left for the virtual machine. The message in either case is `division by zero`.
 
 ## Arrays at run time
 

@@ -1,8 +1,8 @@
 # TRACE acceptance tests
 
-Programs are in `tests/`. A file that exists to be accepted must parse under `language-spec.md` once the parser exists. A file that exists to fail must fail at the phase named here, with a line number.
+Programs are in `tests/`. `make test` runs `sh tests/lex/check.sh`. That script checks token streams and lexical errors, parses the programs below, rejects the syntax and semantic failures, runs the oracles, and checks that `--asm` prints a `cost` line.
 
-`make test` tokenizes these programs, parses the acceptance program, and runs the oracles. `01_precedence.lang` prints `1`, `02_investigate.lang` prints `2`, and `03_events.lang` prints `3`.
+`01_precedence.lang` prints `1`, `02_investigate.lang` prints `2`, and `03_events.lang` prints `3`.
 
 | File | Phase | Intended check |
 | --- | --- | --- |
@@ -15,22 +15,21 @@ Programs are in `tests/`. A file that exists to be accepted must parse under `la
 
 ## Failure programs
 
-`11_syntax.lang` is in the tree. The lexer accepts it. The parser rejects it. `12_undeclared.lang`, `13_redeclare.lang`, `14_types.lang`, and `15_call.lang` are in the tree and fail in semantic analysis. `10_lex.lang` is not a separate file; unterminated literals are covered by `tests/lex/err/`.
+`11_syntax.lang` is in the tree. The lexer accepts it. The parser rejects it. `12_undeclared.lang`, `13_redeclare.lang`, `14_types.lang`, and `15_call.lang` fail in semantic analysis. There is no `10_lex.lang`. Unterminated literals are covered by `tests/lex/err/`.
 
-One file each is enough. Each one keeps a comment that names the line that must be reported.
+The comments in those files describe the fault. They do not give a line number. The diagnostic is reported on the construct the comment describes.
 
 | File | Phase | Fault |
 | --- | --- | --- |
-| `10_lex.lang` | lexical | a character literal that never closes |
-| `11_syntax.lang` | syntax | an `if` with the condition's `)` missing. The file exists. The lexer accepts it. The parser must reject it. |
+| `11_syntax.lang` | syntax | an `if` with the condition's `)` missing. The lexer accepts it. The parser rejects it. |
 | `12_undeclared.lang` | semantic | a use of `missing` |
 | `13_redeclare.lang` | semantic | two `num x` in the same block |
 | `14_types.lang` | semantic | `num n = yes;` |
 | `15_call.lang` | semantic | a call with the wrong argument count |
 
-## Commands
+`make test` also parses `tests/parser_calls.lang` and rejects `tests/parser_syntax_cleanup.lang`. `--run tests/parser_calls.lang` prints `0`, `7`, and `3`. `--run tests/16_runtime.lang` executes the runtime sample, including a call, a chained assignment, and an event.
 
-Once the driver exists:
+## Commands
 
 ```text
 ./trace --tokens tests/00_acceptance.lang

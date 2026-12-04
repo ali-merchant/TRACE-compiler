@@ -6,7 +6,7 @@ The TAC pass reads a tree that has already passed semantic analysis. Every expre
 
 ## Instruction
 
-One instruction is an opcode plus up to three string operands.
+The printed form is one opcode and its operands. In memory an instruction is a struct: a tagged destination and two tagged operands, plus a separate field name, call name, or label when the opcode needs one. `tac_print` skips a label whose name starts with `@`. `tac_lower` still inserts `@function` before each body, and the virtual machine uses that label.
 
 | Opcode | Shape | Meaning |
 | --- | --- | --- |
@@ -33,9 +33,11 @@ Literals may be operands. A temporary is created only when a value must be named
 
 ## Names
 
-A global variable is `g.name`. A local, a parameter, or a temporary is `function.name` or `function.tN`. A label is `function.LN`. Counters restart at 0 in each function. Two locals in different functions may both be called `i`; their TAC names differ.
+A global variable is `g.name`. A local or a parameter is `function.name`. A second declaration of the same name in that function, which is what a nested block does when it shadows, is `function.name.N` with `N` starting at 1. In `tests/16_runtime.lang` the outer `x` is `main.x` and the inner `x` is `main.x.1`. A temporary is `function.tN` and a label is `function.LN`. Counters restart at 0 in each function. Two locals in different functions may both be called `i`; their TAC names differ.
 
-String literals keep their quotes in the operand (`"hit"`). Character literals keep their quotes (`'S'`). `yes` and `no` are the bool literals. A `real` literal is printed with a decimal point.
+A local whose source name is `t` followed by digits, such as `num t0`, receives the same spelling as a temporary (`main.t0`). The optimizer treats every such spelling as a temporary. No acceptance program uses that name.
+
+String literals keep their quotes in the operand (`"hit"`). Character literals keep their quotes (`'S'`). `yes` and `no` are the bool literals. A `real` literal is printed with a decimal point. An event literal is printed as `{id:7, seq:1, pid:2, parent:3, op:"read", target:"f"}`.
 
 ## Lowering
 
@@ -89,7 +91,7 @@ A scalar declaration with an initializer is a `copy`, or the instructions for th
 
 ## Worked example
 
-`tests/02_investigate.lang` lowers to this shape. Labels and temporary numbers are illustrative; the counters must be deterministic, starting at 0.
+`tests/02_investigate.lang` lowers to this list. The first `main.i = 0` is the declaration. The second is the `for` initializer.
 
 ```text
 main.events[0] = 12
@@ -99,6 +101,7 @@ main.events[3] = 23
 main.events[4] = 88
 main.threshold = 80
 main.suspiciousCount = 0
+main.i = 0
 main.i = 0
 main.L0:
 main.t0 = main.i < 5
@@ -119,9 +122,9 @@ return 0
 
 The two hits are `90` and `88`. The written value is `2`.
 
-`log[i].op` in `tests/03_events.lang` lowers as a load and then a field:
+`log[i].op` in `tests/03_events.lang` lowers as a load and then a field. In that program `main.t0` is the loop test `main.i < 3`, so the first field uses the next two temporaries:
 
 ```text
-main.t0 = main.log[main.i]
-main.t1 = field main.t0, op
+main.t1 = main.log[main.i]
+main.t2 = field main.t1, op
 ```

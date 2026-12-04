@@ -87,6 +87,7 @@ struct VmImage {
     int n;
     int cost;
     int peeled;
+    int *peeled_rd;
     FuncT *funcs;
     int nfuncs;
     Slot *globals;
@@ -491,8 +492,6 @@ VmImage *vm_compile(const TacProg *prog, const SemResult *sem) {
         Bc *call = eb(&b, BC_CALL, 1, 1);
         call->name = xstrdup("main");
         call->nargs = 0;
-        Bc *mv = eb(&b, BC_MOV, 1, 1);
-        mv->rd = 0; mv->rs = 0;
         eb(&b, BC_HALT, 1, 1);
     }
     if (prog) {
@@ -557,7 +556,10 @@ VmImage *vm_compile(const TacProg *prog, const SemResult *sem) {
         int w = 0;
         for (int i = 0; i < b.n; i++) {
             if (b.code[i].op == BC_MOV && b.code[i].rd == b.code[i].rs) {
-                vm->peeled++;
+                int *more = realloc(vm->peeled_rd, (size_t)(vm->peeled + 1) * sizeof *vm->peeled_rd);
+                if (!more) { fputs("trace: out of memory\n", stderr); exit(EXIT_FAILURE); }
+                vm->peeled_rd = more;
+                vm->peeled_rd[vm->peeled++] = b.code[i].rd;
                 continue;
             }
             b.code[w++] = b.code[i];
@@ -607,7 +609,8 @@ void vm_print(const VmImage *vm, FILE *out) {
         }
     }
     fprintf(out, "cost %d\n", vm->cost);
-    if (vm->peeled) fprintf(out, "peephole: deleted mov R0, R0\n");
+    for (int i = 0; i < vm->peeled; i++)
+        fprintf(out, "peephole: deleted mov R%d, R%d\n", vm->peeled_rd[i], vm->peeled_rd[i]);
 }
 
 static Slot *find_slot(Frame *fr, Slot *globals, int nglobals, const char *name) {
@@ -922,5 +925,6 @@ void vm_free(VmImage *vm) {
     free(vm->funcs);
     for (int i = 0; i < vm->ntrash; i++) free(vm->trash[i]);
     free(vm->trash);
+    free(vm->peeled_rd);
     free(vm);
 }

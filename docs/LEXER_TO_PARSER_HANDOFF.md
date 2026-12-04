@@ -1,6 +1,8 @@
 # Lexer to parser handoff
 
-Teammate 2 owns the grammar from here. The lexer, the token names, and this contract are already built. Replace the placeholder rule in `custom.y`. Do not open a second token list, and do not rename a token without changing `custom.l`, `main.c`, and this file in the same edit.
+`custom.y` is the parser. It consumes the token contract in this file. Do not open a second token list, and do not rename a token without changing `custom.l`, `main.c`, and this file in the same edit.
+
+The start symbol is `program`, a list of declarations. Statements use `matched` and `unmatched`, so `else` binds to the nearest `if`. Event declarations, event literals, and field reads are their own productions. Expressions are layered from `or_expr` through `and_expr`, `comparison`, `add`, `mul`, and `unary` to `primary`, so `&&` binds tighter than `||`, and `*` `/` `%` bind tighter than `+` `-`. Assignment is a statement. It is right-associative, and it is not an expression.
 
 ## A. Project overview
 
@@ -31,7 +33,7 @@ The authoritative grammar is `docs/language-spec.md`. Node kinds are `docs/AST_S
 
 ## B. Complete token reference
 
-`yylex` returns 0 at end of file. There is no EOF token. Bison assigns the names below from 258 upward, in this order. Use the names. Do not hard-code the numbers.
+`yylex` returns 0 at end of file. There is no EOF token. Bison numbers the tokens from the `%token` lines in `custom.y`, which is not the order of this table. The table groups keywords, then literals, then operators. Use the names. Do not hard-code the numbers.
 
 Keywords carry no `yylval`. Identifiers and the four literal kinds carry the value shown.
 
@@ -120,7 +122,7 @@ The field name after `DOT` is an `IDENT`. The lexer does not check that it is on
 
 ## C. Semantic-value contract
 
-`custom.y` is the only declaration of the union. Bison writes it into `custom.tab.h`. The lexer includes that header. The current union is:
+`custom.y` is the only declaration of the union. Bison writes it into `custom.tab.h`. The lexer includes that header. The lexer writes only the first four members. The parser also stores `dtype`, `node`, `list`, `decls`, `expr`, `literal`, `eventlit`, `vardecl`, `param`, `fundecl`, `block`, `stmt`, and `case_node`.
 
 ```c
 %union {
@@ -128,6 +130,8 @@ The field name after `DOT` is an `IDENT`. The lexer does not check that it is on
     double real;  /* REAL_LIT */
     int ch;       /* CHAR_LIT, decoded code, 0..127 for the legal escapes */
     char *str;    /* IDENT and TEXT_LIT */
+    /* parser members follow: dtype, node, list, decls, expr, literal,
+       eventlit, vardecl, param, fundecl, block, stmt, case_node */
 }
 ```
 
@@ -190,17 +194,17 @@ The lexer is not reentrant. Scan one file at a time. Call `trace_lexer_open` aga
 
 `yyin` is set by `trace_lexer_open`. Do not assign `yyin` yourself.
 
-Build detail: this lexer-only `trace` does not link `custom.tab.c`, so `main.c` defines `yylval` and `yylloc`. When the parser is linked, compile `main.c` with `-DTRACE_LINK_PARSER` and link `custom.tab.c`. Bison defines those two symbols. Leaving both definitions in the link fails with a duplicate symbol.
+Build detail: the Makefile compiles `main.c` with `-DTRACE_LINK_PARSER` and links `custom.tab.c`. Bison defines `yylval` and `yylloc` there. `main.c` still has an `#ifndef TRACE_LINK_PARSER` block that defines those two symbols. The current Makefile does not use that block. Leaving both definitions in the link fails with a duplicate symbol.
 
 Lexical errors go to stderr and do not become tokens. Scanning continues. `yylex` still returns 0 at EOF after errors. The driver exits 1 when `trace_lexer_errors()` is non-zero, and 0 when the file opened and the scan was clean. A missing file is `path:1:1: lexical: cannot open file` and exit 1.
 
 EOF is a return of 0, not an error. A lexical error is not EOF. The parser can keep calling `yylex` after an error; it will see the later tokens and then 0. Check `trace_lexer_errors()` before treating a parse failure as purely syntactic. A file with a lexical error should not be reported as a successful parse.
 
-## F. Grammar implementation guidance
+## F. Grammar
 
-Implement the productions in `docs/language-spec.md`. Terminals map to tokens as follows: each quoted keyword is the keyword token of the same spelling, `id` is `IDENT`, `int_lit` is `INT_LIT`, `real_lit` is `REAL_LIT`, `char_lit` is `CHAR_LIT`, `text_lit` is `TEXT_LIT`, and each operator or punctuation mark is the token in the table above. `yes` and `no` are `YES` and `NO`.
+The productions in `custom.y` follow `docs/language-spec.md`. Terminals map to tokens as follows: each quoted keyword is the keyword token of the same spelling, `id` is `IDENT`, `int_lit` is `INT_LIT`, `real_lit` is `REAL_LIT`, `char_lit` is `CHAR_LIT`, `text_lit` is `TEXT_LIT`, and each operator or punctuation mark is the token in the table above. `yes` and `no` are `YES` and `NO`.
 
-The grammar already resolves dangling else with `matched` and `unmatched`. Keep that split. `&&` is `AND` and binds tighter than `OR`. Both are left-associative. Assignment is a statement, right-associative, and it is not an expression. Postfix `.` is inside `primary`, tighter than unary `!`, `+`, and `-`.
+`custom.y` resolves dangling else with `matched` and `unmatched`. `&&` is `AND` and binds tighter than `OR`. Both are left-associative. Assignment is a statement, right-associative, and it is not an expression. Postfix `.` is inside `primary`, tighter than unary `!`, `+`, and `-`.
 
 Event productions, copied from the spec:
 
@@ -229,15 +233,13 @@ primary        ::= ...
 
 `event e;` and `event e = log[i]` use the `type` productions. `event e = { ... }` uses `event_lit`, because a literal is not an expression. After `=`, `LBRACE` starts an event literal and any other token starts an expression. An event-array initializer is a brace list of event literals. A `num` array stays a brace list of expressions.
 
-The second `IDENT` in `IDENT DOT IDENT` and in `IDENT LBRACK expr RBRACK DOT IDENT` is the field name. Accept any identifier there. Reject an unknown name, a repeated name, or a missing name in the semantic pass, along with a value whose type is not the field's type.
+The second `IDENT` in `IDENT DOT IDENT` and in `IDENT LBRACK expr RBRACK DOT IDENT` is the field name. The grammar accepts any identifier there. An unknown name, a repeated name, a missing name, or a value whose type is not the field's type is a semantic error.
 
-Do not parse `( expr ) DOT IDENT`. That program is a syntax error. Do not parse `log[i].op = "write"`. A field read is not an `lvalue`.
-
-The placeholder below the marker in `custom.y` exists so `bison -d` can emit `custom.tab.h`. Delete it and write the real start symbol. Leave the `%union`, `%token` lines, and `%locations` alone.
+`( expr ) DOT IDENT` is a syntax error. `.` is only legal in the two primaries `id '.' id` and `id '[' expr ']' '.' id`. `log[i].op = "write"` is a syntax error. A field read is not an `lvalue`.
 
 ## G. AST contract
 
-There is no `ast.h` and no `ast.c` yet. Create them from `docs/AST_SPEC.md`. Do not invent a second node set.
+`ast.h` and `ast.c` exist. They are the node set in `docs/AST_SPEC.md`.
 
 Nodes that already had a shape, and still do: `Program`, `FunDecl`, `VarDecl`, `Param`, `Block`, `If`, `Switch`, `Case`, `For`, `While`, `DoWhile`, `Assign`, `Return`, `Read`, `Write`, `Binary`, `Unary`, `Call`, `Index`, `Var`, `Literal`.
 
@@ -251,9 +253,9 @@ Nodes added for events:
 
 `VarDecl` gains an optional `EventLit` and an optional list of `EventLit`. A scalar `event e = log[i]` uses the old expression initializer and no `EventLit`. At most one initializer form is set. The array length is an integer literal node.
 
-Every node stores `line` and `col` from the first token. The parser allocates the tree and frees it when the driver is done. Identifier and string pointers are the lexer allocations; the free walk frees them once.
+Every node stores `line` and `col`. A declaration uses the first token. A binary or unary expression uses the operator token. The parser allocates the tree. `main.c` frees it after `--ast`, and after `tac_lower` on every later flag. Bison destructors free only symbols discarded during error recovery. Identifier and string pointers are the lexer allocations; the free walk frees them once.
 
-No constructor functions exist yet. Name them after the node kinds, and give each constructor the fields in `AST_SPEC.md` plus `line` and `col`. A grammar action stores a node. Printing a production name is not the handoff.
+Constructors are declared in `ast.h` and defined in `ast.c`. Each takes the fields in `docs/AST_SPEC.md` plus `line` and `col`. A grammar action stores a node.
 
 ## H. Error conventions
 
@@ -294,45 +296,45 @@ make test
 ./trace --tokens tests/lex/event_snip.lang
 ```
 
-`make` runs `bison -d -v custom.y`, then `flex -o lex.yy.c custom.l`, then compiles `main.c` and `lex.yy.c`. It does not link `custom.tab.c`. Generated `lex.yy.c`, `custom.tab.c`, `custom.tab.h`, and `custom.output` are gitignored, as is the `trace` binary.
-
-`make test` runs `sh tests/lex/check.sh`. That script diffs the focused token streams, checks the error fixtures, checks CRLF, checks a 400-digit real overflow, and tokenizes `00`, `01`, `02`, `03`, and `11_syntax.lang`.
-
-When the grammar is real:
+`make` runs `bison -d -v custom.y`, then `flex -o lex.yy.c custom.l`, then links the compiler:
 
 ```text
-bison -d -v custom.y
-flex -o lex.yy.c custom.l
 gcc -Wall -Wextra -std=c11 -g -D_POSIX_C_SOURCE=200809L -DTRACE_LINK_PARSER \
-    -o trace main.c lex.yy.c custom.tab.c -lm
+    -o trace main.c ast.c sem.c tac.c opt.c vm.c lex.yy.c custom.tab.c -lm
 ```
 
-`-lm` is for later phases. The lexer itself does not need it. `-D_POSIX_C_SOURCE=200809L` is required so the Flex output can call `fileno` under `-std=c11`.
+Generated `lex.yy.c`, `custom.tab.c`, `custom.tab.h`, and `custom.output` are gitignored, as is the `trace` binary. `custom.output` is for the parsing-techniques pack. It is not compiled in, and it is not an input to semantic analysis.
 
-`custom.output` is for the parsing-techniques pack. It is not an input to semantic analysis.
+`make test` runs `sh tests/lex/check.sh`. That script diffs the focused token streams, checks the error fixtures, checks CRLF, checks a 400-digit real overflow, and tokenizes `00`, `01`, `02`, `03`, and `11_syntax.lang`. It also parses, checks syntax and semantic failures, checks the run oracles, and checks that `--asm` exits 0 and prints a `cost` line.
+
+`-lm` is for later phases. The lexer itself does not need it. `-D_POSIX_C_SOURCE=200809L` is required so the Flex output can call `fileno` under `-std=c11`.
 
 The token patterns are regular. Flex compiles them to one DFA. The generated lexer reads the file through Flex's input buffer (the default buffer size, refilled by `YY_INPUT`). A longer match wins, and an equal length uses the earlier rule, which is why the keyword rules sit above the identifier rule and the real rule sits above `.`. Start conditions, not a second language, handle an unterminated comment or literal: the DFA does not return a token for that input, and the action writes the diagnostic.
 
 ## J. Parser acceptance checklist
 
-These must parse. The lexer already accepts all of them (`make test`):
+`make test` parses these programs:
 
-- [ ] `tests/00_acceptance.lang` — every non-event construct
-- [ ] `tests/01_precedence.lang` — `n + 1 - 2 * 3 / 1 % 2` is `(n + 1) - (((2 * 3) / 1) % 2)`
-- [ ] `tests/02_investigate.lang` — threshold loop, unchanged
-- [ ] `tests/03_events.lang` — three events; the intended later output is `3`
-- [ ] `tests/lex/event_snip.lang` — `event`, `.`, and one event literal, as tokens only; it is not a whole program
+- [x] `tests/00_acceptance.lang` — every non-event construct
+- [x] `tests/01_precedence.lang` — `n + 1 - 2 * 3 / 1 % 2` is `(n + 1) - (((2 * 3) / 1) % 2)`
+- [x] `tests/02_investigate.lang` — threshold loop, unchanged
+- [x] `tests/03_events.lang` — three events; the intended later output is `3`
 
-These must fail as syntax errors. The lexer accepts them, or they are not yet files:
+`tests/lex/event_snip.lang` is not in that list. It is an `event` fragment for `--tokens` only, and it is not a whole program.
 
-- [ ] `tests/11_syntax.lang` — `if` missing `)`. Lexer exits 0. Parser must not.
+`make test` rejects this syntax error:
+
+- [x] `tests/11_syntax.lang` — `if` missing `)`. The lexer exits 0. The parser does not.
+
+These are still required syntax errors. No committed test covers them:
+
 - [ ] `log[i].op = "write";` inside a function — a field is not an lvalue
 - [ ] `(log[i]).op` — `.` is only legal in the two primaries in the grammar
 - [ ] an event literal that stops before `}` — syntax error at EOF or at the next statement
 
-These are semantic failures, not syntax failures. The parser should build a tree:
+These are semantic failures, not syntax failures. `make test` covers the checked case. The open cases are still required, and no committed test covers them:
 
-- [ ] `num n = yes;`
+- [x] `num n = yes;`
 - [ ] an event literal missing one field, repeating a field, or using an unknown field name
 - [ ] `op: 1` or `id: "x"` inside an otherwise well-formed event literal
 - [ ] `log.op` when `log` is an array, and `e[0].op` when `e` is a scalar event

@@ -16,9 +16,10 @@ extern const char *trace_current_filename;
 #include <stdlib.h>
 #include <string.h>
 
-/* Bison defines yylval and yylloc in custom.tab.c. That file is not linked
-   yet, so this driver defines them. Compile with -DTRACE_LINK_PARSER when
-   the parser is linked, or the symbols are defined twice. */
+/* Bison defines yylval and yylloc in custom.tab.c. The Makefile compiles
+   this file with -DTRACE_LINK_PARSER and links custom.tab.c, so those
+   symbols come from the parser. The fallback below is unused by that
+   build. Defining the symbols in both places fails the link. */
 #ifndef TRACE_LINK_PARSER
 YYSTYPE yylval;
 YYLTYPE yylloc;

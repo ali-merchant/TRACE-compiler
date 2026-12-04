@@ -6,51 +6,51 @@ One executable, `trace`, built from this repository. The phases are function cal
 source -> tokens -> AST -> annotated AST -> TAC -> optimized TAC -> bytecode -> VM
 ```
 
+Usage is one flag and one source file. A bad flag, or any other argument count, prints the usage line and exits `2`.
+
 | Flag | Stops after | Owner of the code that runs |
 | --- | --- | --- |
-| `--tokens` | lexer | Teammate 1. Implemented. |
-| `--ast` | parser | Teammate 2. Implemented. |
-| (none of the dump flags, parse only) | parser accepts or reports `syntax` | Teammate 2 |
-| `--tac` | TAC | Teammate 2 |
-| `--opt` | optimizer | Teammate 3 |
-| `--asm` | bytecode and the cost total | Teammate 3 |
-| `--run` | virtual machine | Teammate 3 |
+| `--tokens` | lexer | Ali. Implemented. |
+| `--ast` | parser | Maryam. Implemented. |
+| `--tac` | TAC | Maryam |
+| `--opt` | optimizer | Haris |
+| `--asm` | bytecode and the cost total | Haris |
+| `--run` | virtual machine | Haris |
 
-Semantic errors are printed on the way to `--tac` and `--run`. The parser does not call the semantic pass for `--tokens` or `--ast`.
+`--tokens` is implemented. It prints one token per line, `line:col NAME spelling`, and lexical errors on stderr as `file:line:col: lexical: message`. Exit status is `0` when the file opens and no lexical error occurs. `--ast`, `--tac`, `--opt`, `--asm`, and `--run` are implemented. A lexical, syntax, semantic, or runtime error exits `1`. The token contract for the parser is `docs/LEXER_TO_PARSER_HANDOFF.md`.
 
-`--tokens` is implemented. It prints one token per line, `line:col NAME spelling`, and lexical errors on stderr as `file:line:col: lexical: message`. Exit status is `0` when the file opens and no lexical error occurs. `--ast`, `--tac`, `--opt`, `--asm`, and `--run` are implemented. A lexical, syntax, semantic, or runtime error exits `1`. A bad flag exits `2`. The token contract for the parser is `docs/LEXER_TO_PARSER_HANDOFF.md`.
+## Pipeline
+
+`main.c` dispatches the flag.
+
+`--tokens` opens the file and calls `trace_lexer_open`, then prints each token from `yylex`. It does not parse. A missing file is `path:1:1: lexical: cannot open file` and exit `1`. The driver exits `1` when `trace_lexer_errors()` is non-zero.
+
+`--ast`, `--tac`, `--opt`, `--asm`, and `--run` open the file, call `trace_lexer_open`, and call `yyparse`. The grammar is `custom.y`. The parser stores the tree in `trace_ast_root`. If the lexer reported an error or `yyparse` returns non-zero, the driver frees any partial tree and exits `1`.
+
+`--ast` prints that tree with `ast_print` and returns. It does not call the semantic pass.
+
+`--tac`, `--opt`, `--asm`, and `--run` call `sem_analyze`. Semantic errors are printed there, and the driver exits `1`. On success, `tac_lower` builds three-address code and the AST is freed. `--tac` prints that list and returns.
+
+`--opt`, `--asm`, and `--run` then call `opt_run`. Only `--opt` asks the optimizer to print each pass; it returns after that. `--asm` and `--run` call `vm_compile`. `--asm` prints the image with `vm_print`, including the `cost` total, and returns. `--run` calls `vm_exec` and returns that status.
+
+The optimizer and the virtual machine do not read the AST. Their input is the TAC list from `tac.c`. `vm_compile` also receives the semantic result.
 
 ## Files
 
 | File | Owner | Contents |
 | --- | --- | --- |
-| `custom.l` | Teammate 1 | Flex rules, in the order at the bottom of `language-spec.md` |
-| `custom.y` | shared | `%union`, `%token`, and the grammar |
-| `trace_lex.h` | Teammate 1 | `trace_lexer_open`, `trace_lexer_errors`, `yylex` |
-| `ast.h`, `ast.c` | Teammate 2 | The nodes in `AST_SPEC.md` |
-| `sem.c` | Teammate 2 | `SEMANTIC_RULES.md` |
-| `tac.c` | Teammate 2 | `TAC_SPEC.md` |
-| `opt.c` | Teammate 3 | `OPTIMIZER_SPEC.md` |
-| `vm.c` | Teammate 3 | `VM_SPEC.md`, allocator and interpreter |
+| `custom.l` | Ali | Flex rules, in the order at the bottom of `language-spec.md` |
+| `custom.y` | Maryam | The grammar: `program`, `matched` / `unmatched`, the event productions, and the precedence layers |
+| `trace_lex.h` | Ali | `trace_lexer_open`, `trace_lexer_errors`, `yylex` |
+| `ast.h`, `ast.c` | Maryam | The nodes in `AST_SPEC.md`. `--ast` prints this tree |
+| `sem.c` | Maryam | `SEMANTIC_RULES.md` |
+| `tac.c` | Maryam | `TAC_SPEC.md` |
+| `opt.c` | Haris | `OPTIMIZER_SPEC.md` |
+| `vm.c` | Haris | The virtual machine in `VM_SPEC.md` |
 | `main.c` | shared | Opens the file, dispatches the flags |
-| `Makefile` | Teammate 1 | `bison -d` emits the token header, Flex emits the lexer, then compile. `trace` links the parser and the later phases |
+| `Makefile` | Ali | `bison -d -v` emits `custom.tab.c`, `custom.tab.h`, and `custom.output`. Flex emits the lexer. The link is `main.c`, `ast.c`, `sem.c`, `tac.c`, `opt.c`, `vm.c`, `lex.yy.c`, and `custom.tab.c`, with `-DTRACE_LINK_PARSER` and `-lm` |
 
-`bison -v` writes `custom.output`. That file is for the parsing-techniques pack. It is not an input to Teammate 2.
-
-## Handoff to the parser
-
-The earlier note assigned the parser to Teammate 1 and an AST dump to the Saturday bundle. The lexer is now the completed front of that bundle, and the grammar belongs to Teammate 2. Details are `docs/LEXER_TO_PARSER_HANDOFF.md`.
-
-Teammate 1 provides:
-
-- the documents in `docs/V1.md`, including `docs/LEXER_TO_PARSER_HANDOFF.md`
-- `custom.l`, `custom.y` (token contract and a placeholder rule), `trace_lex.h`, `main.c`, `Makefile`
-- `tests/00_acceptance.lang`, `tests/01_precedence.lang`, `tests/02_investigate.lang`, `tests/03_events.lang`, and `tests/lex/`
-- `./trace --tokens` on those programs
-
-Teammate 2 writes the grammar in `custom.y`, the AST constructors, and `--ast`. Node kinds stay the ones in `AST_SPEC.md`. `sem.c` and `tac.c` stay the next phase after the tree exists. There is no AST dump in this handoff, because there is no parser yet.
-
-Teammate 3 does not need the AST. The input is the TAC list from `tac.c`.
+`bison -d -v` writes `custom.output` for the course pack. That file is not compiled into `trace`.
 
 ## Error lines
 

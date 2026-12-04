@@ -213,7 +213,7 @@ if (log[i].op == "write" && log[i].parent == 10) { write log[i].id; }
 
 # Grammar
 
-This is the grammar to implement. It is written so a later Bison file can follow it production by production.
+This is the grammar. `custom.y` implements it. `decl_list` and `item_list` are right-recursive here and left-recursive in `custom.y` (`decl_list decl`, `item_list item`). Both build the list in source order. Bison reports no conflicts.
 
 The expression chain required by the plan is `expr` → comparison → `add` → `mul` → `unary` → `primary`. Two layers sit between `expr` and comparison: `or_expr`, then `and_expr`. They are there so this grammar and the precedence table bind `||` and `&&` the same way. Assignment is a statement, not an expression, and it is looser than `||`.
 
@@ -385,7 +385,7 @@ add_tail ::= addop mul add_tail | ε
 
 # Classification
 
-The token rules of TRACE are a regular language, Chomsky Type-3. An identifier is one letter or underscore and then any run of letters, digits, and underscores. A real is digits, a dot, and digits. Each keyword is a fixed word. Whitespace is a run of spaces, tabs, and newlines. A line comment is `//` and then anything except a newline. A block comment is `/*`, then anything that does not contain `*/`, then `*/`. None of these patterns needs to count or to remember an earlier token. Each one is a regular expression, and a finite automaton accepts it. That is the lexer, `custom.l`.
+The token rules of TRACE are a regular language, Chomsky Type-3. An identifier is one letter or underscore and then any run of letters, digits, and underscores. A real is digits, a dot, and digits. Each keyword is a fixed word. Whitespace is a run of spaces, tabs, form feeds, and newlines. A line comment is `//` and then anything except a newline. A block comment is `/*`, then anything that does not contain `*/`, then `*/`. None of these patterns needs to count or to remember an earlier token. Each one is a regular expression, and a finite automaton accepts it. That is the lexer, `custom.l`.
 
 The phrase grammar is context-free, Chomsky Type-2, and it is not regular. A block is `{`, then items, then `}`, and an item may contain another block, with no fixed depth. Parentheses in expressions nest the same way, and so do `matched` if-else pairs. A regular language can force a bound on nesting, or it can accept a run of `{` followed later by a run of `}`, but it cannot require the counts to be equal for every depth. The recursive productions do require that. A pushdown automaton can check it. That parser is the grammar in `custom.y`.
 
@@ -399,11 +399,11 @@ Phase 1 is this specification. The file is `docs/language-spec.md`. It freezes t
 
 Phase 2 is the lexer. The file is `custom.l`. It reads source text and writes a token stream. It discards whitespace and comments. It does not know about statements, types, or nesting.
 
-Phase 3 is the parser. It must accept a program only when the grammar above derives it. It does not evaluate expressions or decide whether a name was declared. The productions are in `custom.y`.
+Phase 3 is the parser, implemented in `custom.y`. It accepts a program only when the grammar above derives it. It does not evaluate expressions or decide whether a name was declared.
 
-Phases 4 and 5 belong to Teammate 2. Phase 4 is semantic analysis, specified in `docs/SEMANTIC_RULES.md`. Phase 5 is three-address code, specified in `docs/TAC_SPEC.md`. The parser hands over the tree defined in `docs/AST_SPEC.md`.
+Phases 4 and 5 belong to Maryam. Phase 4 is semantic analysis, specified in `docs/SEMANTIC_RULES.md`. Phase 5 is three-address code, specified in `docs/TAC_SPEC.md`. The parser hands over the tree defined in `docs/AST_SPEC.md`.
 
-Phases 6 and 7 belong to Teammate 3. Phase 6 is the optimization pipeline in `docs/OPTIMIZER_SPEC.md`. Phase 7 is the register machine and interpreter in `docs/VM_SPEC.md`.
+Phases 6 and 7 belong to Haris. Phase 6 is the optimization pipeline in `docs/OPTIMIZER_SPEC.md`. Phase 7 is the virtual machine in `docs/VM_SPEC.md`.
 
 Who calls whom is `docs/INTEGRATION_CONTRACT.md`. The program list is `docs/ACCEPTANCE_TESTS.md`. The approved choices are listed in `docs/V1.md`.
 
@@ -447,7 +447,7 @@ No line in `00_acceptance.lang` required a production outside this grammar. The 
 
 Discard these before any token rule. They are not tokens. They have to win over `/` and `*`, or a comment would become two operators:
 
-1. Whitespace: space, tab, carriage return, newline.
+1. Whitespace: space, tab, form feed, carriage return, newline. `custom.l` discards form feed with the other horizontal whitespace.
 2. Line comment: `//` through the end of the line.
 3. Block comment: `/*` through the next `*/`, not nested.
 

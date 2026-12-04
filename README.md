@@ -17,20 +17,31 @@ The language is specified in `docs/language-spec.md`. The approved choices are i
 
 ## Compiler
 
-One driver, `trace`, is the intended pipeline:
+One driver, `trace`, runs the pipeline:
 
 ```text
 source -> tokens -> AST -> types -> three-address code -> optimized TAC -> bytecode -> virtual machine
 ```
 
-Flex is the lexer. Bison is the parser. The target is a custom machine with eight registers. Those choices are in `docs/INTEGRATION_CONTRACT.md` and `docs/VM_SPEC.md`.
+Flex (`custom.l`) is the lexer. Bison is the parser: the grammar is `custom.y`, and the Makefile links that parser with the later phases. The target is the virtual machine in `docs/VM_SPEC.md`. Phase boundaries are in `docs/INTEGRATION_CONTRACT.md`.
 
 | Stage | State |
 | --- | --- |
 | Language specification, v1.1 | Written |
 | Lexer (`custom.l`, `--tokens`) | Implemented and covered by `make test` |
-| Parser and AST (`custom.y`, `--ast`) | Implemented |
+| Parser and AST (`custom.y`, `--ast`) | Implemented and linked by the Makefile |
 | Semantic analysis, TAC, optimizer, VM | Implemented. `--tac`, `--opt`, `--asm`, and `--run` |
+
+Usage is one flag and one source file:
+
+```text
+./trace --tokens FILE
+./trace --ast FILE
+./trace --tac FILE
+./trace --opt FILE
+./trace --asm FILE
+./trace --run FILE
+```
 
 `--run` executes the program. `tests/01_precedence.lang` prints `1`, `tests/02_investigate.lang` prints `2`, and `tests/03_events.lang` prints `3`.
 
@@ -41,12 +52,12 @@ From this directory, with Flex, Bison, and GCC:
 ```text
 make
 make test
-./trace --tokens tests/03_events.lang
+make clean
 ```
 
-`make clean` removes `trace` and the Flex/Bison output. Those generated files are gitignored.
+`make` runs Bison and Flex, then compiles and links `main.c`, `ast.c`, `sem.c`, `tac.c`, `opt.c`, `vm.c`, `lex.yy.c`, and `custom.tab.c` with `-DTRACE_LINK_PARSER`. `make test` runs `sh tests/lex/check.sh`. `make clean` removes `trace` and the generated Flex/Bison files. Those generated files are gitignored.
 
-`make test` checks token streams, lexical errors, a parse of the acceptance program, the syntax and semantic failures, and the run oracles.
+`make test` checks token streams, lexical errors, parses, syntax and semantic failures, the run oracles, and `--asm` cost.
 
 ## Example
 
@@ -78,8 +89,6 @@ for (i = 0; i < 3; i = i + 1) {
 | `opt.c`, `vm.c` | Optimizer and virtual machine |
 | `main.c` | Flag dispatch |
 | `docs/` | Language and phase specifications |
-| `docs/LEXER_TO_PARSER_HANDOFF.md` | What the parser must consume |
-| `tests/` | Programs and the lexer regression suite |
+| `docs/LEXER_TO_PARSER_HANDOFF.md` | Token contract the parser consumes |
+| `tests/` | Programs and the regression suite |
 | `Makefile` | `make`, `make test`, `make clean` |
-
-The documents assign files to Teammate 1 (lexer), Teammate 2 (parser, then semantic analysis and three-address code), and Teammate 3 (optimizer and virtual machine). `docs/language-spec.md` still describes Phases 4 and 5 as Teammate 2's and does not itself say who writes the grammar. `docs/INTEGRATION_CONTRACT.md` is the later handoff: Teammate 2 writes the grammar.

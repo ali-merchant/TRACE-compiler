@@ -1,14 +1,14 @@
 # TRACE AST
 
-There is no `ast.h` yet. This page is the contract for the parser that will allocate the tree.
+`ast.h` and `ast.c` are the tree the parser in `custom.y` allocates. Later passes annotate that tree. They do not rebuild it.
 
-The parser allocates the tree. Later passes annotate it. They do not rebuild it.
+The C types are `NodeKind`, `StmtKind`, and `ExprKind`. A statement is `NODE_STMT` plus a `StmtKind`. An expression is `NODE_EXPR` plus an `ExprKind`. The names in the table below are the ones `ast_print` prints.
 
-Each node is one heap object. The parser owns the tree until the driver frees it after the last pass. The lexer allocates identifier text and string-literal text with `malloc` and passes ownership in `yylval.str`. The parser stores that pointer in the node and does not copy it again. The free walk frees it. A character or numeric literal is stored by value. The contract is `docs/LEXER_TO_PARSER_HANDOFF.md`.
+Each node is one heap object. The parser allocates the tree. `main.c` frees it. `--ast` prints the tree and then frees it. Every later flag runs semantic analysis and `tac_lower`, then frees the tree before the optimizer or the virtual machine runs. Those phases never see the AST. During a syntax error, Bison destructors free symbols the parser discards. The lexer allocates identifier text and string-literal text with `malloc` and passes ownership in `yylval.str`. The parser stores that pointer in the node and does not copy it again. The free walk frees it. A character or numeric literal is stored by value. The contract is `docs/LEXER_TO_PARSER_HANDOFF.md`.
 
 Every expression node has a `type` field. The parser sets it to unknown. The semantic pass writes the result type. Statement nodes have no type.
 
-Every node stores `line` and `col`, copied from the first token's `yylloc.first_line` and `yylloc.first_column`. Diagnostics use those two integers. They are not heap pointers.
+Every node stores `line` and `col`. A declaration, a statement, and most primaries copy the first token. A binary expression copies the operator token, and a unary expression copies `!`, `+`, or `-`. A type error on `+` is therefore reported at the operator. Those two integers are not heap pointers.
 
 ## Node kinds
 
@@ -44,6 +44,8 @@ Every node stores `line` and `col`, copied from the first token's `yylloc.first_
 An lvalue is a `Var` or an `Index`. The left side of `Assign` and the target of `Read` are lvalues. A call is not an lvalue. A `Field` is not an lvalue.
 
 `If` with no else has a null else pointer. `Switch` with no default has a null default pointer. `For` with an empty init or an empty step has a null pointer there. The condition is never null: the grammar requires it.
+
+A chained assignment such as `x = y = 4` is still one `Assign` statement. The right-hand side is an `AssignExpr`, which is `EXPR_ASSIGN` and holds the inner `Assign`. `ast_print` prints `AssignExpr(...)`. The value of that expression is the value of the inner assignment. `tests/16_runtime.lang` uses this form.
 
 A `VarDecl` has one of these shapes, matching the grammar:
 
