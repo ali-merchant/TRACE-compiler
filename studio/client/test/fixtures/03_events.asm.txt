@@ -1,0 +1,76 @@
+call main, 0
+halt
+@main:
+load R1, main.log
+movi R2, 0
+movi R3, {id:1, seq:1, pid:10, parent:1, op:"spawn", target:"shell"}
+astore R1, R2, R3
+load R1, main.log
+movi R2, 1
+movi R3, {id:2, seq:2, pid:20, parent:10, op:"spawn", target:"helper"}
+astore R1, R2, R3
+load R1, main.log
+movi R2, 2
+movi R3, {id:3, seq:3, pid:20, parent:10, op:"write", target:"/tmp/x"}
+astore R1, R2, R3
+movi R0, 0
+store main.i, R0
+main.L0:
+load R1, main.i
+movi R2, 3
+cmp.lt R0, R1, R2
+store main.t0, R0
+load R1, main.t0
+jz R1, main.L1
+load R1, main.log
+load R2, main.i
+aload R0, R1, R2
+store main.t1, R0
+load R1, main.t1
+movi R2, 4
+aload R0, R1, R2
+store main.t2, R0
+load R1, main.t2
+movi R2, "write"
+cmp.eq R0, R1, R2
+store main.t3, R0
+load R1, main.log
+load R2, main.i
+aload R0, R1, R2
+store main.t4, R0
+load R1, main.t4
+movi R2, 3
+aload R0, R1, R2
+store main.t5, R0
+load R1, main.t5
+movi R2, 10
+cmp.eq R0, R1, R2
+store main.t6, R0
+load R1, main.t3
+load R2, main.t6
+mul R0, R1, R2
+store main.t7, R0
+load R1, main.t7
+jz R1, main.L2
+load R1, main.log
+load R2, main.i
+aload R0, R1, R2
+store main.t8, R0
+load R1, main.t8
+movi R2, 0
+aload R0, R1, R2
+store main.t9, R0
+load R1, main.t9
+write R1
+main.L2:
+load R1, main.i
+movi R2, 1
+add R0, R1, R2
+store main.t10, R0
+load R0, main.t10
+store main.i, R0
+jmp main.L0
+main.L1:
+movi R0, 0
+ret
+cost 163

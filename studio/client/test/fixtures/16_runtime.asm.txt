@@ -1,0 +1,151 @@
+movi R0, 10
+store g.base, R0
+call main, 0
+halt
+@fact:
+load R1, fact.n
+movi R2, 2
+cmp.lt R0, R1, R2
+store fact.t0, R0
+load R1, fact.t0
+jz R1, fact.L1
+movi R0, 1
+ret
+jmp fact.L0
+fact.L1:
+load R1, fact.n
+movi R2, 1
+sub R0, R1, R2
+store fact.t1, R0
+load R1, fact.t1
+param R1
+call fact, 1
+store fact.t2, R0
+load R1, fact.n
+load R2, fact.t2
+mul R0, R1, R2
+store fact.t3, R0
+load R0, fact.t3
+ret
+fact.L0:
+@main:
+load R1, main.a
+movi R2, 0
+movi R3, 1
+astore R1, R2, R3
+load R1, main.a
+movi R2, 1
+movi R3, 2
+astore R1, R2, R3
+load R1, main.a
+movi R2, 2
+movi R3, 3
+astore R1, R2, R3
+movi R0, 1.5
+store main.r, R0
+movi R0, "ab"
+store main.s, R0
+movi R0, yes
+store main.flag, R0
+movi R0, {id:7, seq:1, pid:2, parent:3, op:"read", target:"f"}
+store main.e, R0
+load R1, main.a
+movi R2, 1
+movi R3, 9
+astore R1, R2, R3
+movi R0, 4
+store main.y, R0
+movi R0, 4
+store main.x, R0
+load R1, main.r
+movi R2, 1
+add R0, R1, R2
+store main.t0, R0
+load R0, main.t0
+store main.r, R0
+load R1, main.a
+movi R2, 1
+aload R0, R1, R2
+store main.t1, R0
+load R1, main.t1
+write R1
+load R1, main.x
+write R1
+load R1, main.y
+write R1
+movi R1, "ab"
+movi R2, "c"
+add R0, R1, R2
+store main.t2, R0
+load R1, main.t2
+write R1
+load R1, main.t0
+write R1
+movi R1, yes
+not R0, R1
+store main.t3, R0
+load R1, main.t3
+write R1
+load R1, main.e
+movi R2, 0
+aload R0, R1, R2
+store main.t4, R0
+load R1, main.t4
+write R1
+movi R1, 5
+param R1
+call fact, 1
+store main.t5, R0
+load R1, main.t5
+write R1
+movi R1, 10
+write R1
+movi R1, -3
+write R1
+load R1, main.x
+movi R2, 1
+cmp.eq R0, R1, R2
+store main.t7, R0
+load R1, main.t7
+jz R1, main.L1
+movi R1, 0
+write R1
+jmp main.L0
+main.L1:
+load R1, main.x
+movi R2, 4
+cmp.eq R0, R1, R2
+store main.t8, R0
+load R1, main.t8
+jz R1, main.L2
+load R1, main.x
+write R1
+jmp main.L0
+main.L2:
+movi R1, 2
+write R1
+main.L0:
+movi R0, 8
+store main.x.1, R0
+movi R1, 8
+write R1
+main.L3:
+load R1, main.x
+movi R2, 1
+sub R0, R1, R2
+store main.t9, R0
+load R0, main.t9
+store main.x, R0
+load R1, main.t9
+movi R2, 0
+cmp.gt R0, R1, R2
+store main.t10, R0
+load R1, main.t10
+jz R1, main.L4
+jmp main.L3
+main.L4:
+load R1, main.x
+write R1
+movi R0, 0
+ret
+cost 301

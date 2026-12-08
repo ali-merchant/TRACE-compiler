@@ -1,0 +1,88 @@
+Program @1:1
+  VarDecl g type=0 @1:1 init=1
+  VarDecl ev type=5 @2:1
+    EventLit
+      FieldInit id: 1
+      FieldInit seq: 2
+      FieldInit pid: 3
+      FieldInit parent: 4
+      FieldInit op: "x"
+      FieldInit target: "y"
+  FunDecl f return=0 @3:1
+    Param a type=0
+    Param b type=1
+    Param e type=5
+    Block @3:34
+      VarDecl i type=0 @4:3 init=0
+      VarDecl j type=0 @5:3
+      VarDecl k type=0 @6:3 init=0
+            For
+        Assign Var(i) = 0
+        Condition Binary(289, Var(i), 3)
+        Assign Var(i) = Binary(283, Var(i), 1)
+        Assign Var(k) = Binary(283, Var(k), 1)
+            For
+        Condition Binary(289, Var(i), 6)
+        Assign Var(i) = Binary(283, Var(i), 1)
+            For
+        Assign Var(i) = 0
+        Condition Binary(289, Var(i), 2)
+                Block @9:24
+                    Assign Var(k) = Binary(284, Var(k), 1)
+            For
+        Condition Binary(289, Var(i), 9)
+        Assign Var(i) = Binary(283, Var(i), 1)
+                Block @10:28
+            While Binary(288, Var(i), 0)
+        If Binary(288, Var(k), 1)
+          Write Var(i)
+        Else
+          Assign Var(i) = Binary(284, Var(i), 1)
+            DoWhile Binary(289, Var(i), 0)
+                Block @12:6
+                    Assign Var(i) = AssignExpr(Assign Var(j) = AssignExpr(Assign Var(k) = 2
+)
+)
+            Switch Var(a)
+        Case 1
+          Switch Var(k)
+            Case 2
+              Write 2
+            Default
+              Write 3
+        Case 2
+                    Block @15:13
+            VarDecl z type=0 @15:15 init=1
+                        Write Var(z)
+        Default
+          Write Unary(284, Var(a))
+            If Binary(288, Var(a), 0)
+        If Binary(288, Var(k), 0)
+          Write 1
+        Else
+          Write 2
+                  Block @19:3
+                        Block @19:5
+          VarDecl q type=0 @19:7 init=5
+                    Write Var(q)
+            Write Field(e.op)
+            Write Unary(296, Binary(295, Binary(288, Var(a), 1), Binary(294, Binary(289, Var(k), 2), Binary(292, Var(i), 3))))
+            Write Binary(285, Binary(283, Var(a), 1), Binary(284, Var(k), 2))
+            Write Binary(284, Var(a), Binary(284, Var(k), Var(i)))
+            Read Var(j)
+            Return Var(a)
+  FunDecl main return=0 @27:1
+    Block @27:15
+      VarDecl arr type=0 @28:3 length=2
+      VarDecl log type=5 @29:3 length=1
+        EventLit
+          FieldInit id: 1
+          FieldInit seq: 2
+          FieldInit pid: 3
+          FieldInit parent: 4
+          FieldInit op: "x y"
+          FieldInit target: "/a"
+            Write Call(f, 1, 2.5, Index(log, 0))
+            Write Field(log[0].target)
+            Assign Index(arr, 1) = 3
+            Return 0

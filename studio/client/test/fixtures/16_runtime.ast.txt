@@ -1,0 +1,59 @@
+Program @1:1
+  VarDecl base type=0 @1:1 init=10
+  FunDecl fact return=0 @3:1
+    Param n type=0
+    Block @3:20
+            If Binary(289, Var(n), 2)
+                Block @4:14
+                    Return 1
+      Else
+                Block @5:8
+                    Return Binary(285, Var(n), Call(fact, Binary(284, Var(n), 1)))
+  FunDecl main return=0 @8:1
+    Block @8:15
+      VarDecl a type=0 @9:3 length=3
+        ArrayInit 1
+        ArrayInit 2
+        ArrayInit 3
+      VarDecl x type=0 @10:3 init=0
+      VarDecl y type=0 @11:3 init=0
+      VarDecl r type=1 @12:3 init=1.5
+      VarDecl s type=3 @13:3 init="ab"
+      VarDecl flag type=4 @14:3 init=yes
+      VarDecl e type=5 @15:3
+        EventLit
+          FieldInit id: 7
+          FieldInit seq: 1
+          FieldInit pid: 2
+          FieldInit parent: 3
+          FieldInit op: "read"
+          FieldInit target: "f"
+            Assign Index(a, 1) = 9
+            Assign Var(x) = AssignExpr(Assign Var(y) = 4
+)
+            Assign Var(r) = Binary(283, Var(r), 1)
+            Write Index(a, 1)
+            Write Var(x)
+            Write Var(y)
+            Write Binary(283, Var(s), "c")
+            Write Var(r)
+            Write Unary(296, Var(flag))
+            Write Field(e.id)
+            Write Call(fact, 5)
+            Write Var(base)
+            Write Unary(284, 3)
+            Switch Var(x)
+        Case 1
+          Write 0
+        Case 4
+          Write Var(x)
+        Default
+          Write 2
+                  Block @37:3
+        VarDecl x type=0 @38:5 init=8
+                Write Var(x)
+            DoWhile Binary(288, Var(x), 0)
+                Block @42:6
+                    Assign Var(x) = Binary(284, Var(x), 1)
+            Write Var(x)
+            Return 0

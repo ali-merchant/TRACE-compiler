@@ -1,0 +1,272 @@
+=== basic blocks ===
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0
+=== basic blocks after ===
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0
+=== constant folding ===
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0
+=== constant folding after ===
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0
+=== constant propagation ===
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0
+=== constant propagation after ===
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0
+=== copy propagation ===
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0
+=== copy propagation after ===
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0
+=== common subexpressions ===
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0
+=== common subexpressions after ===
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0
+=== dead code ===
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0
+=== dead code after ===
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0
+=== loop-invariant code ===
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0
+=== loop-invariant code after ===
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0
+=== peephole ===
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0
+=== peephole after ===
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0

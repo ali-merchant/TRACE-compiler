@@ -1,0 +1,161 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Surfaces, darkest to lightest */
+  --color-ink-950: #07090d;
+  --color-ink-900: #0a0d12;
+  --color-ink-850: #0e1218;
+  --color-ink-800: #12171f;
+  --color-ink-750: #171d27;
+  --color-ink-700: #1d2430;
+  --color-ink-600: #283142;
+  --color-ink-500: #3a4558;
+  /* Text */
+  --color-fg-500: #6b778b;
+  --color-fg-400: #8a96aa;
+  --color-fg-300: #aab4c4;
+  --color-fg-200: #cfd6e1;
+  --color-fg-100: #e8edf4;
+
+  /* The one accent colour */
+  --color-accent: #2dd4bf;
+  --color-accent-strong: #5eead4;
+  --color-accent-dim: #134e4a;
+
+  /* Status (not decoration): pass, fail, warning */
+  --color-ok: #4ade80;
+  --color-bad: #f87171;
+  --color-warn: #fbbf24;
+
+  /* Code colours, shared by the editor, tokens, TAC and bytecode views */
+  --color-syn-keyword: #c4a7ff;
+  --color-syn-type: #7dd3fc;
+  --color-syn-string: #f5c07a;
+  --color-syn-number: #f9a8d4;
+  --color-syn-bool: #fb923c;
+  --color-syn-comment: #5d6a7e;
+  --color-syn-ident: #dbe3ee;
+  --color-syn-field: #86efac;
+  --color-syn-fn: #67e8f9;
+  --color-syn-op: #9aa7ba;
+  --color-syn-punct: #6f7b8f;
+  --color-syn-label: #fde68a;
+  --color-syn-temp: #8fb3d9;
+
+  --animate-fade-in: fade-in 180ms ease-out;
+  --animate-slide-in: slide-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-pulse-soft: pulse-soft 1.4s ease-in-out infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(2px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes slide-in {
+    from { transform: translateX(24px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-ink-900 font-sans text-fg-200 antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent) 35%, transparent);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-ink-600) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--color-ink-600);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  :focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--color-accent) 70%, transparent);
+    outline-offset: 1px;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-xl border border-ink-700 bg-ink-850;
+  }
+  .btn {
+    @apply inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-600 bg-ink-750 px-3 text-[13px] font-medium text-fg-200 transition-colors hover:border-ink-500 hover:bg-ink-700 hover:text-fg-100 disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply inline-flex h-8 items-center gap-2 rounded-lg bg-accent px-3.5 text-[13px] font-semibold text-ink-950 shadow-[0_0_0_1px_rgba(45,212,191,0.4),0_6px_20px_-6px_rgba(45,212,191,0.55)] transition hover:bg-accent-strong disabled:opacity-60;
+  }
+  .btn-ghost {
+    @apply inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-fg-400 transition-colors hover:bg-ink-700 hover:text-fg-100;
+  }
+  .seg {
+    @apply inline-flex rounded-lg border border-ink-600 bg-ink-800 p-0.5;
+  }
+  .seg > button {
+    @apply rounded-md px-2.5 py-1 text-xs font-medium text-fg-400 transition-colors hover:text-fg-100;
+  }
+  .seg > button[aria-pressed='true'] {
+    @apply bg-ink-600 text-fg-100 shadow-sm;
+  }
+  .input {
+    @apply h-8 rounded-lg border border-ink-600 bg-ink-800 px-2.5 text-[13px] text-fg-100 placeholder:text-fg-500 focus:border-accent/60 focus:outline-none;
+  }
+  .kbd {
+    @apply rounded border border-ink-500 bg-ink-700 px-1 py-px font-mono text-[10px] text-fg-300;
+  }
+  .code {
+    @apply font-mono text-[12.5px] leading-[1.7];
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-md border px-1.5 py-px font-mono text-[10.5px] font-medium;
+  }
+  .label-caps {
+    @apply text-[10.5px] font-semibold tracking-[0.08em] text-fg-500 uppercase;
+  }
+}
+
+/* The editor pane takes the user's split width on wide screens. */
+@media (min-width: 64rem) {
+  .editor-pane {
+    width: var(--split, 44%);
+    flex-shrink: 0;
+  }
+}
+
+/* CodeMirror sits inside a flex panel */
+.cm-editor {
+  height: 100%;
+}
+.cm-editor.cm-focused {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

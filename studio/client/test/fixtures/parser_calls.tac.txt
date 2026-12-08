@@ -1,0 +1,16 @@
+return 0
+return one.value
+many.t0 = many.first + many.second
+return many.t0
+main.t0 = call zero, 0
+write main.t0
+param 7
+main.t1 = call one, 1
+write main.t1
+param 1
+param 2
+main.t2 = call one, 1
+param main.t2
+main.t3 = call many, 2
+write main.t3
+return 0

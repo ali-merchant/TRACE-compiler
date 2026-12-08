@@ -1,0 +1,41 @@
+call main, 0
+halt
+@zero:
+movi R0, 0
+ret
+@one:
+load R0, one.value
+ret
+@many:
+load R1, many.first
+load R2, many.second
+add R0, R1, R2
+store many.t0, R0
+load R0, many.t0
+ret
+@main:
+call zero, 0
+store main.t0, R0
+load R1, main.t0
+write R1
+movi R1, 7
+param R1
+call one, 1
+store main.t1, R0
+load R1, main.t1
+write R1
+movi R1, 1
+param R1
+movi R1, 2
+param R1
+call one, 1
+store main.t2, R0
+load R1, main.t2
+param R1
+call many, 2
+store main.t3, R0
+load R1, main.t3
+write R1
+movi R0, 0
+ret
+cost 73

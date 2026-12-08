@@ -1,0 +1,35 @@
+Program @1:1
+  FunDecl main return=0 @3:1
+    Block @3:15
+      VarDecl log type=5 @4:3 length=3
+        EventLit
+          FieldInit id: 1
+          FieldInit seq: 1
+          FieldInit pid: 10
+          FieldInit parent: 1
+          FieldInit op: "spawn"
+          FieldInit target: "shell"
+        EventLit
+          FieldInit id: 2
+          FieldInit seq: 2
+          FieldInit pid: 20
+          FieldInit parent: 10
+          FieldInit op: "spawn"
+          FieldInit target: "helper"
+        EventLit
+          FieldInit id: 3
+          FieldInit seq: 3
+          FieldInit pid: 20
+          FieldInit parent: 10
+          FieldInit op: "write"
+          FieldInit target: "/tmp/x"
+      VarDecl i type=0 @9:3 init=0
+            For
+        Assign Var(i) = 0
+        Condition Binary(289, Var(i), 3)
+        Assign Var(i) = Binary(283, Var(i), 1)
+                Block @11:33
+                    If Binary(294, Binary(292, Field(log[Var(i)].op), "write"), Binary(292, Field(log[Var(i)].parent), 10))
+                        Block @12:54
+                            Write Field(log[Var(i)].id)
+            Return 0
